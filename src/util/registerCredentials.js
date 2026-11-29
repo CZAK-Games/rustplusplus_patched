@@ -1,0 +1,120 @@
+/*
+    Registers the bot as a Rust+ push device by itself, using only the Facepunch login token (/facepunchtoken).
+    This replaces looking up the GCM android id / security token by hand and running /credentials add.
+
+    Same steps as `rustplus.js fcm-register` (liamcottle/rustplus.js, cli/index.js):
+      1. register a new Android FCM device with the Rust+ Firebase app (gives gcm androidId + securityToken),
+      2. exchange the FCM token for an Expo push token,
+      3. register that Expo push token with the Rust+ companion API, authenticated with the Facepunch login token
+         (the "AuthToken" - the same token the login page shows).
+    The result is stored exactly like /credentials add stores it, and the FCM listener is started.
+*/
+
+const Axios = require('axios');
+const Crypto = require('crypto');
+const AndroidFCM = require('@liamcottle/push-receiver/src/android/fcm');
+
+const DiscordTools = require('../discordTools/discordTools.js');
+const InstanceUtils = require('./instanceUtils.js');
+
+/* Firebase app of the official Rust+ companion app. */
+const FIREBASE = {
+    apiKey: 'AIzaSyB5y2y-Tzqb4-I4Qnlsh_9naYv_TD8pCvY',
+    projectId: 'rust-companion-app',
+    gcmSenderId: '976529667804',
+    gmsAppId: '1:976529667804:android:d6f1ddeb4403b338fea619',
+    androidPackageName: 'com.facepunch.rust.companion',
+    androidPackageCert: 'E28D05345FB78A7A1A63D70F4A302DBF426CA5AD'
+};
+const EXPO_PROJECT_ID = '49451aca-a822-41e6-ad59-955718d0ff9c';
+const TIMEOUT_MS = 20000;
+
+/*  Does the three network steps. Resolves to { androidId, securityToken }, throws with the failing step in the
+    message. */
+async function registerDevice(authToken) {
+    let fcm;
+    try {
+        fcm = await AndroidFCM.register(FIREBASE.apiKey, FIREBASE.projectId, FIREBASE.gcmSenderId,
+            FIREBASE.gmsAppId, FIREBASE.androidPackageName, FIREBASE.androidPackageCert);
+    }
+    catch (e) {
+        throw new Error(`FCM register: ${e.message}`);
+    }
+
+    let expoPushToken;
+    try {
+        const response = await Axios.post('https://exp.host/--/api/v2/push/getExpoPushToken', {
+            type: 'fcm',
+            deviceId: Crypto.randomUUID(),
+            development: false,
+            appId: FIREBASE.androidPackageName,
+            deviceToken: fcm.fcm.token,
+            projectId: EXPO_PROJECT_ID
+        }, { timeout: TIMEOUT_MS });
+        expoPushToken = response.data.data.expoPushToken;
+    }
+    catch (e) {
+        throw new Error(`Expo push token: ${e.message}`);
+    }
+
+    try {
+        await Axios.post('https://companion-rust.facepunch.com:443/api/push/register', {
+            AuthToken: authToken,
+            DeviceId: 'rustplus.js',
+            PushKind: 3,
+            PushToken: expoPushToken
+        }, { timeout: TIMEOUT_MS });
+    }
+    catch (e) {
+        const hint = (e.response && (e.response.status === 401 || e.response.status === 403)) ?
+            ' (the login token may have expired)' : '';
+        throw new Error(`Rust+ register: ${e.message}${hint}`);
+    }
+
+    return { androidId: String(fcm.gcm.androidId), securityToken: String(fcm.gcm.securityToken) };
+}
+
+/*  Called after a Facepunch login token was saved. When the account has no credentials in this guild yet, registers
+    the device and adds the account like /credentials add does (the first account becomes the hoster, later ones
+    start a lite listener). An account that already has credentials is left alone: registering again could replace
+    the push registration the existing credentials rely on.
+    Resolves to { status: 'exists' | 'added', hoster: boolean }, throws when registering fails. */
+async function addCredentialsFromToken(client, guild, discordUserId, steamId, token, expires) {
+    if (steamId in InstanceUtils.readCredentialsFile(guild.id)) return { status: 'exists', hoster: false };
+
+    const device = await registerDevice(token);
+
+    /* Read again, the file may have changed while the network steps ran. */
+    const credentials = InstanceUtils.readCredentialsFile(guild.id);
+    if (steamId in credentials) return { status: 'exists', hoster: false };
+
+    const isHoster = !credentials.hoster;
+
+    credentials[steamId] = {
+        gcm: { android_id: device.androidId, security_token: device.securityToken },
+        issued_date: new Date().toISOString(),
+        expire_date: expires.toISOString(),
+        discord_user_id: discordUserId
+    };
+    if (isHoster) credentials.hoster = steamId;
+    InstanceUtils.writeCredentialsFile(guild.id, credentials);
+
+    const discordGuild = DiscordTools.getGuild(guild.id);
+    if (isHoster) {
+        require('./FcmListener')(client, discordGuild);
+    }
+    else {
+        require('./FcmListenerLite')(client, discordGuild, steamId);
+
+        const rustplus = client.rustplusInstances[guild.id];
+        if (rustplus && rustplus.team && rustplus.team.leaderSteamId === steamId) {
+            rustplus.updateLeaderRustPlusLiteInstance();
+        }
+    }
+
+    client.log(client.intlGet(null, 'infoCap'),
+        `Registered Rust+ push device from the Facepunch token: ${steamId}, hoster: ${isHoster}`);
+    return { status: 'added', hoster: isHoster };
+}
+
+module.exports = { registerDevice, addCredentialsFromToken };

@@ -51,13 +51,41 @@ module.exports = async (client, interaction) => {
                 DiscordEmbeds.getActionInfoEmbed(1, client.intlGet(guildId, 'missingPermission')));
             return;
         }
-        const saved = require('../util/companionSocket.js')
-            .saveTokenFromText(interaction.fields.getTextInputValue('token'));
-        const str = saved ?
-            `Zapisano token Facepunch dla ${saved.steamId}, wazny do ${saved.expires.toISOString().slice(0, 16)} UTC. ` +
-            'Urzadzenia z historii Rust+ pobierzesz komenda /syncdevices.' :
-            'Nie rozpoznano tokenu. Wklej caly JSON ze strony logowania lub sam token.';
-        await client.interactionReply(interaction, DiscordEmbeds.getActionInfoEmbed(saved ? 0 : 1, str));
+        const CompanionSocket = require('../util/companionSocket.js');
+        const text = interaction.fields.getTextInputValue('token');
+        const saved = CompanionSocket.saveTokenFromText(text);
+
+        if (!saved) {
+            await client.interactionReply(interaction, DiscordEmbeds.getActionInfoEmbed(1,
+                'Nie rozpoznano tokenu. Wklej caly JSON ze strony logowania lub sam token.'));
+            return;
+        }
+
+        /* Registering the push device takes several network calls, longer than the 3 s Discord allows. */
+        await interaction.deferReply({ ephemeral: true });
+
+        let str = `Zapisano token Facepunch dla ${saved.steamId}, wazny do ` +
+            `${saved.expires.toISOString().slice(0, 16)} UTC. `;
+        let failed = false;
+        try {
+            const result = await require('../util/registerCredentials.js').addCredentialsFromToken(
+                client, interaction.guild, interaction.user.id, saved.steamId,
+                CompanionSocket.getToken(saved.steamId), saved.expires);
+
+            if (result.status === 'added') {
+                str += `Konto dodane automatycznie (${result.hoster ? 'hoster' : 'dodatkowe konto'}), ` +
+                    'nie trzeba juz /credentials add. ';
+            }
+        }
+        catch (e) {
+            failed = true;
+            client.log('ERROR', `FacepunchToken auto credentials: ${e}`, 'error');
+            str += `Nie udalo sie automatycznie zarejestrowac urzadzenia push: ${e.message}. ` +
+                'Mozesz dodac dane recznie przez /credentials add. ';
+        }
+        str += 'Urzadzenia z historii Rust+ pobierzesz komenda /syncdevices.';
+
+        await client.interactionEditReply(interaction, DiscordEmbeds.getActionInfoEmbed(failed ? 1 : 0, str));
         return;
     }
 
