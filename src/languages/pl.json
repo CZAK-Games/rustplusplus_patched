@@ -661,6 +661,7 @@
     "sewerBranch": "Sewer Branch",
     "shouldBotBeMutedSetting": "Czy bot powinien być wyciszony w grze?",
     "shouldCommandsEnabledSetting": "Czy komendy w grze powinny być włączone?",
+    "shouldEventNotificationsEnabledSetting": "Czy powiadomienia o eventach (statek cargo, helikoptery itd.) powinny być włączone? Po wyłączeniu ustawienia powiadomień o eventach poniżej są ukryte.",
     "shouldLeaderCommandEnabledSetting": "Czy komenda leader powinna być włączona?",
     "shouldLeaderCommandOnlyForPairedSetting": "Czy komenda leader powinna działać tylko dla osób sparowanych z serwerem?",
     "shouldSmartAlarmNotifyNotConnectedSetting": "Czy Smart Alarms powinny powiadamiać nawet jeśli nie są skonfigurowane na połączonym serwerze rust?",

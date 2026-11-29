@@ -117,6 +117,27 @@ module.exports = async (client, interaction) => {
                 instance.generalSettings.inGameCommandsEnabled)]
         });
     }
+    else if (interaction.customId === 'EventNotificationsEnabled') {
+        instance.generalSettings.eventNotificationsEnabled = instance.generalSettings.eventNotificationsEnabled === false;
+        client.setInstance(guildId, instance);
+
+        if (rustplus) {
+            rustplus.generalSettings.eventNotificationsEnabled = instance.generalSettings.eventNotificationsEnabled;
+        }
+
+        client.log(client.intlGet(null, 'infoCap'), client.intlGet(null, 'buttonValueChange', {
+            id: `${verifyId}`,
+            value: `${instance.generalSettings.eventNotificationsEnabled}`
+        }));
+
+        await client.interactionUpdate(interaction, {
+            components: [DiscordButtons.getEventNotificationsEnabledButton(guildId,
+                instance.generalSettings.eventNotificationsEnabled)]
+        });
+
+        /* The per-event notification settings are only shown while event notifications are enabled. */
+        await require('../discordTools/SetupSettingsMenu.js')(client, interaction.guild, true);
+    }
     else if (interaction.customId === 'BotMutedInGame') {
         instance.generalSettings.muteInGameBotMessages = !instance.generalSettings.muteInGameBotMessages;
         client.setInstance(guildId, instance);

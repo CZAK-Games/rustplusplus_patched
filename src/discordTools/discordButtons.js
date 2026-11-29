@@ -326,6 +326,17 @@ module.exports = {
             }));
     },
 
+    getEventNotificationsEnabledButton: function (guildId, enabled) {
+        return new Discord.ActionRowBuilder().addComponents(
+            module.exports.getButton({
+                customId: 'EventNotificationsEnabled',
+                label: enabled ?
+                    Client.client.intlGet(guildId, 'enabledCap') :
+                    Client.client.intlGet(guildId, 'disabledCap'),
+                style: enabled ? SUCCESS : DANGER
+            }));
+    },
+
     getInGameTeammateNotificationsButtons: function (guildId) {
         const instance = Client.client.getInstance(guildId);
 

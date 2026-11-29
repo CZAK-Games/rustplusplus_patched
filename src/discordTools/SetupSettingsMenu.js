@@ -41,7 +41,9 @@ module.exports = async (client, guild, forced = false) => {
         await DiscordTools.clearTextChannel(guild.id, instance.channelId.settings, 100);
 
         await setupGeneralSettings(client, guild.id, channel);
-        await setupNotificationSettings(client, guild.id, channel);
+        if (instance.generalSettings.eventNotificationsEnabled !== false) {
+            await setupNotificationSettings(client, guild.id, channel);
+        }
 
         instance.firstTime = false;
         client.setInstance(guild.id, instance);
@@ -116,6 +118,18 @@ async function setupGeneralSettings(client, guildId, channel) {
         })],
         components: [DiscordButtons.getInGameCommandsEnabledButton(guildId,
             instance.generalSettings.inGameCommandsEnabled)],
+        files: [new Discord.AttachmentBuilder(
+            Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
+    });
+
+    await client.messageSend(channel, {
+        embeds: [DiscordEmbeds.getEmbed({
+            color: Constants.COLOR_SETTINGS,
+            title: client.intlGet(guildId, 'shouldEventNotificationsEnabledSetting'),
+            thumbnail: `attachment://settings_logo.png`
+        })],
+        components: [DiscordButtons.getEventNotificationsEnabledButton(guildId,
+            instance.generalSettings.eventNotificationsEnabled !== false)],
         files: [new Discord.AttachmentBuilder(
             Path.join(__dirname, '..', 'resources/images/settings_logo.png'))]
     });

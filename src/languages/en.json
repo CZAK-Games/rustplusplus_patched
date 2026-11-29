@@ -664,6 +664,7 @@
     "sewerBranch": "Sewer Branch",
     "shouldBotBeMutedSetting": "Should the bot be muted in-game?",
     "shouldCommandsEnabledSetting": "Should in-game commands be enabled?",
+    "shouldEventNotificationsEnabledSetting": "Should event notifications (cargo ship, helicopters, etc.) be enabled? When disabled, the event notification settings below are hidden.",
     "shouldLeaderCommandEnabledSetting": "Should the leader command be enabled?",
     "shouldLeaderCommandOnlyForPairedSetting": "Should the leader command only work for people that are paired with the server?",
     "shouldSmartAlarmNotifyNotConnectedSetting": "Should Smart Alarms notify even if they are not setup on the connected rust server?",

@@ -672,6 +672,12 @@ class RustPlus extends RustPlusLib {
 
         this.updateEvents(event, text);
 
+        /* Event notifications can be switched off as a whole in the #settings channel. */
+        if (this.generalSettings.eventNotificationsEnabled === false) {
+            this.log(Client.client.intlGet(null, 'eventCap'), text);
+            return;
+        }
+
         if (!firstPoll && setting.discord) {
             await DiscordMessages.sendDiscordEventMessage(this.guildId, this.serverId, text, img, embed_color);
         }
