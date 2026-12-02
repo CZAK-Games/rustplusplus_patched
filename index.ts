@@ -18,6 +18,20 @@
 
 */
 
+/* Fail early and quietly if the bot is not configured yet (run.sh stops on exit code 78 instead of restarting). */
+{
+    const Config = require('./config');
+    const missing = [];
+    if (!Config.discord.token) missing.push('RPP_DISCORD_TOKEN (discord.token)');
+    if (!Config.discord.clientId) missing.push('RPP_DISCORD_CLIENT_ID (discord.clientId)');
+    if (missing.length > 0) {
+        console.error('\nThe bot is not configured yet. Missing: ' + missing.join(', ') + '.');
+        console.error('Set them in config/index.js or as environment variables, see docs/discord_bot_setup.md.');
+        console.error('Then start the bot again.\n');
+        process.exit(78);
+    }
+}
+
 const Discord = require('discord.js');
 const Fs = require('fs');
 const Path = require('path');

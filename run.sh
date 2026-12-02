@@ -1,8 +1,27 @@
 #!/bin/bash
 # Keeps the bot running: after /restartbot (process exit) it starts again after 3 seconds.
+# Stops (does not loop) when Node is too old or when the bot exits with code 78 (not configured / invalid token).
 cd "$(dirname "$0")"
+
+NODE_MIN_MAJOR=22
+if ! command -v node >/dev/null 2>&1; then
+    echo "Node.js is not installed. Install Node.js >= ${NODE_MIN_MAJOR}.12 (https://nodejs.org/en/download/)."
+    exit 1
+fi
+NODE_MAJOR=$(node -p "process.versions.node.split('.')[0]")
+if [ "$NODE_MAJOR" -lt "$NODE_MIN_MAJOR" ]; then
+    echo "Node.js $(node -v) is too old, the bot needs >= ${NODE_MIN_MAJOR}.12 (discord.js v14)."
+    echo "Install a newer version (https://nodejs.org/en/download/ or nvm) and run ./run.sh again."
+    exit 1
+fi
+
 while true; do
     node .
+    CODE=$?
+    if [ "$CODE" -eq 78 ]; then
+        echo "Bot not started: fix the configuration above, then run ./run.sh again."
+        exit 78
+    fi
     echo "Bot exited, restarting in 3s (Ctrl+C to stop)..."
     sleep 3
 done

@@ -184,6 +184,11 @@ class DiscordBot extends Discord.Client {
                 } break;
 
                 default: {
+                    if (error.code === 'TokenInvalid') {
+                        console.error('\nThe Discord token is invalid. Check RPP_DISCORD_TOKEN (discord.token) in ' +
+                            'config/index.js, see docs/discord_bot_setup.md. Then start the bot again.\n');
+                        process.exit(78); /* run.sh does not restart on 78 */
+                    }
                     this.log(this.intlGet(null, 'errorCap'), error, 'error');
                 } break;
             }
