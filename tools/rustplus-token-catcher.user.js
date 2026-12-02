@@ -1,5 +1,7 @@
 // ==UserScript==
 // @name         Rust+ login token catcher
+// @namespace    https://github.com/CZAK-Games/rustplusplus_patched
+// @version      1.0
 // @description  Facepunch's login page hands the token to the Rust+ phone app via window.ReactNativeWebView. This stands in for that app and only DISPLAYS the message on screen. Nothing is sent anywhere.
 // @match        https://companion-rust.facepunch.com/*
 // @run-at       document-start
