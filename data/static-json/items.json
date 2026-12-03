@@ -534,11 +534,6 @@
         "name": "Basic Crafting Quality Tea",
         "description": "A basic crafting tea. provides hydration and increases the chances of a higher quality crafting outcome for a short time."
     },
-    "374496151": {
-        "shortname": "charity.plushie.05",
-        "name": "Humane World Charity 2026 Plushie",
-        "description": "TEXT TBD"
-    },
     "375473148": {
         "shortname": "scraptransportheli",
         "name": "Scrap Transport Helicopter",
@@ -1134,6 +1129,11 @@
         "name": "Medieval Large Wood Box",
         "description": "Keep your things in this medieval themed wooden storage box. Stores up to 48 items."
     },
+    "814903778": {
+        "shortname": "door.hinged.metal.founders",
+        "name": "Founders Sheet Metal Door",
+        "description": "A door for those who were there at the beginning."
+    },
     "818733919": {
         "shortname": "door.hinged.industrial.a",
         "name": "Industrial Door",
@@ -1258,6 +1258,11 @@
         "shortname": "electric.rf.receiver",
         "name": "RF Receiver",
         "description": "An RF Receiver"
+    },
+    "890463581": {
+        "shortname": "lock.code.cobalt",
+        "name": "Cobalt Codelock",
+        "description": "An old scrapped codelock, used to belong to the company Cobalt. Locked and unlocked with four-digit code."
     },
     "895374329": {
         "shortname": "vehicle.2mod.passengers",
@@ -2309,6 +2314,11 @@
         "name": "Abyss Metal Pickaxe",
         "description": "Plucked from the abyss, this Metal Pickaxe is a prized possession for any survivor"
     },
+    "1561043322": {
+        "shortname": "vest.metal.cobalt",
+        "name": "Cobalt Metal Chest Plate",
+        "description": "An old metal chest plate manufactured by Cobalt. Worn and reconfigured, it provides excellent protection."
+    },
     "1562867678": {
         "shortname": "sign.artistcanvas.xl",
         "name": "Artist Canvas XL",
@@ -3269,11 +3279,6 @@
         "name": "Abyss Vertical Storage Tank",
         "description": "Vertical Abyss container taken from the depths of the ocean"
     },
-    "-1896395719": {
-        "shortname": "blueprintbook",
-        "name": "Blueprint Book",
-        "description": "A bound collection of precise schematics, used to research Workbench Level 3 items on the tech tree."
-    },
     "-1498613415": {
         "shortname": "advancedcoolingtea",
         "name": "Advanced Cooling Tea",
@@ -3514,11 +3519,6 @@
         "name": "Base single shelves",
         "description": "Base single shelves"
     },
-    "-143481979": {
-        "shortname": "blueprintfragment",
-        "name": "Blueprint Fragment",
-        "description": "Damaged diagrams containing partial information, used to research Workbench Level 1 items on the tech tree.\n\n10 Blueprint Fragments can be pieced together to make a Blueprint Page."
-    },
     "-1274093662": {
         "shortname": "bathtub.planter",
         "name": "Bath Tub Planter",
@@ -3608,6 +3608,16 @@
         "shortname": "blueprintbase",
         "name": "Blueprint",
         "description": "Blueprint"
+    },
+    "-1896395719": {
+        "shortname": "blueprintbook",
+        "name": "Blueprint Book",
+        "description": "A bound collection of precise schematics, used to research Workbench Level 3 items on the tech tree."
+    },
+    "-143481979": {
+        "shortname": "blueprintfragment",
+        "name": "Blueprint Fragment",
+        "description": "Damaged diagrams containing partial information, used to research Workbench Level 1 items on the tech tree.\n\n10 Blueprint Fragments can be pieced together to make a Blueprint Page."
     },
     "-1716287874": {
         "shortname": "blueprintpage",
@@ -3973,6 +3983,11 @@
         "shortname": "door.double.hinged.bardoors",
         "name": "Wooden Frontier Bar Doors",
         "description": "A Cheap door to secure your base. Its vulnerability to fire and weak explosive resistance makes the door a temporary solution to securing your base. Due to its flaws you should look at upgrading to a higher tier door such as Sheet Metal.\n\nThe Wooden Door can take two kinds of locks the basic Key Lock and the Code Lock. To pick up the door, remove any locks and open, hold down the E (USE) key and select 'Pickup'."
+    },
+    "-192352627": {
+        "shortname": "door.double.hinged.metal.founders",
+        "name": "Founders Sheet Metal Double Door",
+        "description": "A double door for those who were there at the beginning."
     },
     "-1336109173": {
         "shortname": "door.double.hinged.wood",
@@ -6098,6 +6113,11 @@
         "shortname": "target.reactive",
         "name": "Reactive Target",
         "description": "A reactive target that knocks down when hit, can be reset."
+    },
+    "-73737680": {
+        "shortname": "tattoochair",
+        "name": "Tattoo Chair",
+        "description": "A reclining chair for tattooing whoever sits in it."
     },
     "-1262185308": {
         "shortname": "tool.binoculars",
