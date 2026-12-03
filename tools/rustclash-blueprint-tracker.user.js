@@ -17,7 +17,7 @@
   // ---------- USTAWIENIA ----------
   // 'staging' = nowy układ z grudniowego update'u (do 3.12 wieczorem)
   // 'live'    = układ z gry aktualnie na serwerach (po 3.12 przełącz na to)
-  const SOURCE = 'staging';
+  const SOURCE = 'live';
   // Znaczki z kosztem badania w research table (scrap): 10 / 20 / 40 / 100 / 300 (rzadkość przedmiotu).
   // Główne źródło: pole 'cost' z rust-tech-tree (aktualne). Dla przedmiotów spoza drzewek: tabela SCRAP_RAW (z bota).
   const SHOW_SCRAP = true;
