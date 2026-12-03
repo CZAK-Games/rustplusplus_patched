@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RustClash Blueprint Tracker – December 2026
 // @namespace    czak.rustclash
-// @version      1.0
+// @version      1.1
 // @description  Level 1, 2, 3 i Engineering jako drzewka z liniami (układ pobierany z rust-tech-tree: Staging/Live). Kafelki zostają klikalne. Na kafelkach koszt badania w research table (scrap).
 // @match        https://wiki.rustclash.com/blueprint-tracker*
 // @grant        GM_xmlhttpRequest
