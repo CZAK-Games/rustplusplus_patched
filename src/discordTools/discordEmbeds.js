@@ -21,6 +21,7 @@
 const Discord = require('discord.js');
 
 const Client = require('../../index.ts');
+const Config = require('../../config');
 const Constants = require('../util/constants.js');
 const DiscordTools = require('./discordTools.js');
 const InstanceUtils = require('../util/instanceUtils.js');
@@ -35,6 +36,8 @@ function isValidUrl(url) {
    is the app port minus 67 (28015 vs 28082), so that is used as an estimate when Battlemetrics did not provide the
    address. Change the offset if your hoster uses a different scheme. */
 const APP_PORT_TO_GAME_PORT_OFFSET = 67;
+
+const connectLookupTried = new Set();
 
 function getConnectString(server) {
     if (server.connect !== null && server.connect !== undefined) return server.connect;
@@ -106,6 +109,18 @@ module.exports = {
             }
         }
         description += `\n${server.description}`;
+
+        /* Servers paired before a Steam API key was available have no address stored; look it up once per run. */
+        if (getConnectString(server) === null && Config.steam.apiKey && !connectLookupTried.has(serverId)) {
+            connectLookupTried.add(serverId);
+            const found = await require('../util/steamServerLookup.js').findConnectString(
+                Config.steam.apiKey, server.title,
+                msg => Client.client.log(Client.client.intlGet(null, 'warningCap'), msg, 'warn'));
+            if (found) {
+                server.connect = found;
+                Client.client.setInstance(guildId, instance);
+            }
+        }
 
         return module.exports.getEmbed({
             title: `${server.title}`,
