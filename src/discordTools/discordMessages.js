@@ -79,7 +79,7 @@ module.exports = {
         const message = await module.exports.sendMessage(guildId, content, server.messageId,
             instance.channelId.servers, interaction);
 
-        if (!interaction) {
+        if (!interaction && message) {
             instance.serverList[serverId].messageId = message.id;
             Client.client.setInstance(guildId, instance);
         }
@@ -97,7 +97,7 @@ module.exports = {
         const message = await module.exports.sendMessage(guildId, content, tracker.messageId,
             instance.channelId.trackers, interaction);
 
-        if (!interaction) {
+        if (!interaction && message) {
             instance.trackers[trackerId].messageId = message.id;
             Client.client.setInstance(guildId, instance);
         }
@@ -123,7 +123,7 @@ module.exports = {
         const message = await module.exports.sendMessage(guildId, content, entity.messageId,
             instance.channelId.switches, interaction);
 
-        if (!interaction) {
+        if (!interaction && message) {
             instance.serverList[serverId].switches[entityId].messageId = message.id;
             Client.client.setInstance(guildId, instance);
         }
@@ -145,7 +145,7 @@ module.exports = {
         const message = await module.exports.sendMessage(guildId, content, entity.messageId,
             instance.channelId.alarms, interaction);
 
-        if (!interaction) {
+        if (!interaction && message) {
             instance.serverList[serverId].alarms[entityId].messageId = message.id;
             Client.client.setInstance(guildId, instance);
         }
@@ -172,7 +172,7 @@ module.exports = {
         const message = await module.exports.sendMessage(guildId, content, entity.messageId,
             instance.channelId.storageMonitors, interaction);
 
-        if (!interaction) {
+        if (!interaction && message) {
             instance.serverList[serverId].storageMonitors[entityId].messageId = message.id;
             Client.client.setInstance(guildId, instance);
         }
@@ -192,7 +192,7 @@ module.exports = {
         const message = await module.exports.sendMessage(guildId, content, group.messageId,
             instance.channelId.switchGroups, interaction);
 
-        if (!interaction) {
+        if (!interaction && message) {
             instance.serverList[serverId].switchGroups[groupId].messageId = message.id;
             Client.client.setInstance(guildId, instance);
         }
@@ -430,7 +430,7 @@ module.exports = {
         const message = await module.exports.sendMessage(rustplus.guildId, content,
             instance.informationMessageId.map, instance.channelId.information);
 
-        if (message.id !== instance.informationMessageId.map) {
+        if (message && message.id !== instance.informationMessageId.map) {
             instance.informationMessageId.map = message.id;
             Client.client.setInstance(rustplus.guildId, instance);
         }
@@ -449,7 +449,7 @@ module.exports = {
         const message = await module.exports.sendMessage(rustplus.guildId, content,
             instance.informationMessageId.server, instance.channelId.information);
 
-        if (message.id !== instance.informationMessageId.server) {
+        if (message && message.id !== instance.informationMessageId.server) {
             instance.informationMessageId.server = message.id;
             Client.client.setInstance(rustplus.guildId, instance);
         }
@@ -468,7 +468,7 @@ module.exports = {
         const message = await module.exports.sendMessage(rustplus.guildId, content,
             instance.informationMessageId.event, instance.channelId.information);
 
-        if (message.id !== instance.informationMessageId.event) {
+        if (message && message.id !== instance.informationMessageId.event) {
             instance.informationMessageId.event = message.id;
             Client.client.setInstance(rustplus.guildId, instance);
         }
@@ -487,7 +487,7 @@ module.exports = {
         const message = await module.exports.sendMessage(rustplus.guildId, content,
             instance.informationMessageId.team, instance.channelId.information);
 
-        if (message.id !== instance.informationMessageId.team) {
+        if (message && message.id !== instance.informationMessageId.team) {
             instance.informationMessageId.team = message.id;
             Client.client.setInstance(rustplus.guildId, instance);
         }
@@ -503,7 +503,7 @@ module.exports = {
         const message = await module.exports.sendMessage(rustplus.guildId, content,
             instance.informationMessageId.battlemetricsPlayers, instance.channelId.information);
 
-        if (message.id !== instance.informationMessageId.battlemetricsPlayers) {
+        if (message && message.id !== instance.informationMessageId.battlemetricsPlayers) {
             instance.informationMessageId.battlemetricsPlayers = message.id;
             Client.client.setInstance(rustplus.guildId, instance);
         }
