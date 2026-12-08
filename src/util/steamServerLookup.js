@@ -6,30 +6,43 @@
 
 const RUST_APP_ID = 252490;
 
-/* Returns "connect ip:port" or null (no key, no match, ambiguous match or request failure). */
-async function findConnectString(apiKey, serverName) {
-    if (!apiKey || !serverName) return null;
+function norm(s) {
+    return String(s ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
+}
 
-    /* "\" separates filter parts in Steam's filter string, so it cannot be part of the name. */
+/* Returns "connect ip:port" or null (no key, no match, ambiguous match or request failure).
+   `log` (optional) receives a short reason whenever null is returned. */
+async function findConnectString(apiKey, serverName, log = () => { }) {
+    if (!apiKey) { log('Steam lookup skipped: RPP_STEAM_API_KEY is not set'); return null; }
+    if (!serverName) { log('Steam lookup skipped: no server name'); return null; }
+
+    /* "\" separates filter parts in Steam's filter string, so it cannot be part of the name.
+       name_match supports "*" wildcards, so wrap the name to also catch names with extra text. */
     const namePart = serverName.replace(/\\/g, '*');
-    const filter = `\\appid\\${RUST_APP_ID}\\name_match\\${namePart}`;
+    const filter = `\\appid\\${RUST_APP_ID}\\name_match\\*${namePart}*`;
     const url = 'https://api.steampowered.com/IGameServersService/GetServerList/v1/' +
-        `?key=${encodeURIComponent(apiKey)}&filter=${encodeURIComponent(filter)}&limit=20`;
+        `?key=${encodeURIComponent(apiKey)}&filter=${encodeURIComponent(filter)}&limit=50`;
 
     try {
         const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-        if (!res.ok) return null;
+        if (!res.ok) { log(`Steam lookup failed: HTTP ${res.status} (check the API key)`); return null; }
         const servers = (await res.json())?.response?.servers ?? [];
 
-        const exact = servers.filter(s => s.name === serverName);
-        if (exact.length !== 1) return null;
+        let match = servers.filter(s => s.name === serverName);
+        if (match.length === 0) match = servers.filter(s => norm(s.name) === norm(serverName));
+        if (match.length !== 1) {
+            log(`Steam lookup: ${match.length} exact matches for "${serverName}" (${servers.length} partial: ` +
+                `${servers.slice(0, 5).map(s => `"${s.name}"`).join(', ')})`);
+            return null;
+        }
 
-        const ip = String(exact[0].addr).split(':')[0];
-        const port = exact[0].gameport || String(exact[0].addr).split(':')[1];
-        if (!ip || !port) return null;
+        const ip = String(match[0].addr).split(':')[0];
+        const port = match[0].gameport || String(match[0].addr).split(':')[1];
+        if (!ip || !port) { log('Steam lookup: match has no address'); return null; }
         return `connect ${ip}:${port}`;
     }
     catch (e) {
+        log(`Steam lookup error: ${e.message}`);
         return null;
     }
 }

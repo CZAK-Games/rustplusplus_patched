@@ -241,8 +241,9 @@ async function pairingServer(client, guild, title, message, body) {
         }
     }
 
-    if (connect === null && Config.steam.apiKey) {
-        connect = await require('./steamServerLookup.js').findConnectString(Config.steam.apiKey, title);
+    if (connect === null) {
+        connect = await require('./steamServerLookup.js').findConnectString(Config.steam.apiKey, title,
+            msg => client.log(client.intlGet(null, 'warningCap'), msg, 'warn'));
     }
 
     instance.serverList[serverId] = {
