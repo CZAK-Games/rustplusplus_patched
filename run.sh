@@ -3,6 +3,13 @@
 # Stops (does not loop) when Node is too old or when the bot exits with code 78 (not configured / invalid token).
 cd "$(dirname "$0")"
 
+# Optional settings file (git-ignored): lines like RPP_STEAM_API_KEY=abc123
+if [ -f .env ]; then
+    set -a
+    . ./.env
+    set +a
+fi
+
 NODE_MIN_MAJOR=22
 if ! command -v node >/dev/null 2>&1; then
     echo "Node.js is not installed. Install Node.js >= ${NODE_MIN_MAJOR}.12 (https://nodejs.org/en/download/)."
