@@ -88,7 +88,7 @@ function applyCompanionConnect(instance) {
             }
 
             this.websocket = new WebSocket(`${process.env.COMPANION_SOCKET_HOST || "wss://companion-rust.facepunch.com"}/socket/${this.server}`,
-                ['rustplus.auth.v1', base64Url(token)]);
+                ['rustplus.auth.v1', base64Url(token)], { origin: 'https://app.playrust.com' });
 
             this.websocket.on('open', () => this.emit('connected'));
             this.websocket.on('error', (e) => this.emit('error', e));

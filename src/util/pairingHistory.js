@@ -27,7 +27,12 @@ function postJson(path, body) {
             headers: {
                 'Accept': 'application/json',
                 'Content-Type': 'application/json',
-                'Content-Length': Buffer.byteLength(payload)
+                'Content-Length': Buffer.byteLength(payload),
+                /* The Rust+ web app sends its own origin, Facepunch's companion API may refuse requests without it. */
+                'Origin': 'https://app.playrust.com',
+                'Referer': 'https://app.playrust.com/',
+                'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) ' +
+                    'Chrome/131.0.0.0 Safari/537.36'
             },
             timeout: 15000
         }, (res) => {
