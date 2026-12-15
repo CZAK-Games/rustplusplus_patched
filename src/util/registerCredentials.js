@@ -79,14 +79,33 @@ async function registerDevice(authToken) {
     start a lite listener). An account that already has credentials is left alone: registering again could replace
     the push registration the existing credentials rely on.
     Resolves to { status: 'exists' | 'added', hoster: boolean }, throws when registering fails. */
-async function addCredentialsFromToken(client, guild, discordUserId, steamId, token, expires) {
-    if (steamId in InstanceUtils.readCredentialsFile(guild.id)) return { status: 'exists', hoster: false };
+async function addCredentialsFromToken(client, guild, discordUserId, steamId, token, expires, force = false) {
+    if (!force && steamId in InstanceUtils.readCredentialsFile(guild.id)) return { status: 'exists', hoster: false };
 
+    /* Throws before anything is written, so existing credentials stay untouched when registering fails. */
     const device = await registerDevice(token);
 
     /* Read again, the file may have changed while the network steps ran. */
     const credentials = InstanceUtils.readCredentialsFile(guild.id);
-    if (steamId in credentials) return { status: 'exists', hoster: false };
+    if (steamId in credentials) {
+        if (!force) return { status: 'exists', hoster: false };
+
+        /* Facepunch can drop an old push registration, after which no pairing notification arrives any more.
+           Re-registering the same device replaces it, so swap in the new gcm credentials and restart the listener. */
+        credentials[steamId].gcm = { android_id: device.androidId, security_token: device.securityToken };
+        credentials[steamId].issued_date = new Date().toISOString();
+        credentials[steamId].expire_date = expires.toISOString();
+        InstanceUtils.writeCredentialsFile(guild.id, credentials);
+
+        const renewedHoster = credentials.hoster === steamId;
+        const discordGuildRenewed = DiscordTools.getGuild(guild.id);
+        if (renewedHoster) require('./FcmListener')(client, discordGuildRenewed);
+        else require('./FcmListenerLite')(client, discordGuildRenewed, steamId);
+
+        client.log(client.intlGet(null, 'infoCap'),
+            `Re-registered Rust+ push device from the Facepunch token: ${steamId}, hoster: ${renewedHoster}`);
+        return { status: 'renewed', hoster: renewedHoster };
+    }
 
     const isHoster = !credentials.hoster;
 

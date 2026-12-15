@@ -70,9 +70,13 @@ module.exports = async (client, interaction) => {
         try {
             const result = await require('../util/registerCredentials.js').addCredentialsFromToken(
                 client, interaction.guild, interaction.user.id, saved.steamId,
-                CompanionSocket.getToken(saved.steamId), saved.expires);
+                CompanionSocket.getToken(saved.steamId), saved.expires, true);
 
-            if (result.status === 'added') {
+            if (result.status === 'renewed') {
+                str += 'Urzadzenie push zarejestrowane od nowa, listener FCM zrestartowany. ' +
+                    'Sparuj teraz serwer w grze (Esc > Rust+ > Pair). ';
+            }
+            else if (result.status === 'added') {
                 str += `Konto dodane automatycznie (${result.hoster ? 'hoster' : 'dodatkowe konto'}), ` +
                     'nie trzeba juz /credentials add. ';
             }

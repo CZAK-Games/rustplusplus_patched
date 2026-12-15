@@ -211,6 +211,13 @@ module.exports = async (client, guild) => {
         }
     });
 
+    client.fcmListeners[guild.id].on('connect', () => {
+        client.log('FCM Host', `GuildID: ${guild.id}, SteamID: ${hoster}, connected to FCM`);
+    });
+    client.fcmListeners[guild.id].on('disconnect', () => {
+        client.log('FCM Host', `GuildID: ${guild.id}, SteamID: ${hoster}, disconnected from FCM`, 'warn');
+    });
+
     client.fcmListeners[guild.id].connect();
 };
 
