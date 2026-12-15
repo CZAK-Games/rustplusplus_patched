@@ -68,7 +68,17 @@ async function registerDevice(authToken) {
     catch (e) {
         const hint = (e.response && (e.response.status === 401 || e.response.status === 403)) ?
             ' (the login token may have expired)' : '';
-        throw new Error(`Rust+ register: ${e.message}${hint}`);
+
+        /* Show what Facepunch actually answered, a bare status code says nothing about why it refused. */
+        let detail = '';
+        if (e.response) {
+            let data = e.response.data;
+            if (data !== undefined && data !== null && typeof data !== 'string') data = JSON.stringify(data);
+            detail = ` | body: ${String(data ?? '').trim().slice(0, 300) || '(empty)'}` +
+                ` | content-type: ${e.response.headers?.['content-type'] ?? 'n/a'}` +
+                ` | server: ${e.response.headers?.['server'] ?? 'n/a'}`;
+        }
+        throw new Error(`Rust+ register: ${e.message}${hint}${detail}`);
     }
 
     return { androidId: String(fcm.gcm.androidId), securityToken: String(fcm.gcm.securityToken) };
