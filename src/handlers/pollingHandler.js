@@ -18,6 +18,7 @@
 
 */
 
+const Config = require('../../config');
 const Info = require('../structures/Info');
 const InformationHandler = require('../handlers/informationHandler.js');
 const MapMarkers = require('../structures/MapMarkers.js');
@@ -34,12 +35,15 @@ module.exports = {
     /*  A websocket can stay open while the server (or the Facepunch companion proxy in between) no longer answers.
         No 'close' event follows, so no reconnect would ever be scheduled and every poll just times out forever.
         After this many failed polls in a row the connection is dropped to force the normal reconnect. */
+    /*  Default only, RPP_MAX_POLL_FAILURES overrides it (see config). A slow Facepunch companion relay answers
+        some polls late, reconnecting too early does not help, the new connection is just as slow. */
     MAX_POLL_FAILURES: 3,
     DISCONNECT_FALLBACK_MS: 5000,
 
     pollFailed: function (rustplus, client) {
         rustplus.pollFailures = (rustplus.pollFailures || 0) + 1;
-        if (rustplus.pollFailures < module.exports.MAX_POLL_FAILURES || rustplus.isRecyclingConnection) return;
+        const maxFailures = Number(Config.general.maxPollFailures) || module.exports.MAX_POLL_FAILURES;
+        if (rustplus.pollFailures < maxFailures || rustplus.isRecyclingConnection) return;
 
         rustplus.isRecyclingConnection = true;
         const socketState = rustplus.websocket ? rustplus.websocket.readyState : 'none';
@@ -79,17 +83,32 @@ module.exports = {
         }, 60 * 1000);
     },
 
+    /*  setInterval starts a new poll every interval without waiting for the previous one. A poll is four requests
+        of up to the timeout each, so with a slow server polls piled up, each adding more requests (and draining the
+        request tokens). Only one poll runs at a time, a tick that finds the previous one still busy is skipped. */
     pollingHandler: async function (rustplus, client) {
+        if (rustplus.pollInFlight) return;
+        rustplus.pollInFlight = true;
+        try {
+            await module.exports.runPoll(rustplus, client);
+        }
+        finally {
+            rustplus.pollInFlight = false;
+        }
+    },
+
+    runPoll: async function (rustplus, client) {
         if (rustplus.isRecyclingConnection) return;
 
         /* Poll information such as info, mapMarkers, teamInfo and time */
-        let info = await rustplus.getInfoAsync();
+        const timeout = Number(Config.general.pollTimeoutMs) || 10000;
+        let info = await rustplus.getInfoAsync(timeout);
         if (!(await rustplus.isResponseValid(info))) return module.exports.pollFailed(rustplus, client);
-        let mapMarkers = await rustplus.getMapMarkersAsync();
+        let mapMarkers = await rustplus.getMapMarkersAsync(timeout);
         if (!(await rustplus.isResponseValid(mapMarkers))) return module.exports.pollFailed(rustplus, client);
-        let teamInfo = await rustplus.getTeamInfoAsync();
+        let teamInfo = await rustplus.getTeamInfoAsync(timeout);
         if (!(await rustplus.isResponseValid(teamInfo))) return module.exports.pollFailed(rustplus, client);
-        let time = await rustplus.getTimeAsync();
+        let time = await rustplus.getTimeAsync(timeout);
         if (!(await rustplus.isResponseValid(time))) return module.exports.pollFailed(rustplus, client);
 
         rustplus.pollFailures = 0;
