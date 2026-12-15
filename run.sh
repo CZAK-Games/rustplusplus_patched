@@ -10,6 +10,13 @@ if [ -f .env ]; then
     set +a
 fi
 
+# Optional: SOCKS5 proxy for the Facepunch companion traffic (Cloudflare WARP through wireproxy, see COMPANION_PROXY).
+# Starts wireproxy when it is installed in ~/warp and not running yet, e.g. after a reboot.
+if [ -x "$HOME/warp/wireproxy" ] && ! pgrep -x wireproxy >/dev/null 2>&1; then
+    (cd "$HOME/warp" && nohup ./wireproxy -c wireproxy.conf >/dev/null 2>&1 &)
+    sleep 2
+fi
+
 NODE_MIN_MAJOR=22
 if ! command -v node >/dev/null 2>&1; then
     echo "Node.js is not installed. Install Node.js >= ${NODE_MIN_MAJOR}.12 (https://nodejs.org/en/download/)."
