@@ -95,12 +95,29 @@ function applyCompanionConnect(instance) {
             this.websocket.on('unexpected-response', (req, res) => {
                 const hint = (res.statusCode === 401 || res.statusCode === 403) ?
                     ', the login token may have expired' : ', the server may be restarting';
-                this.emit('error', new Error(
-                    `Facepunch companion socket rejected the connection (HTTP ${res.statusCode})${hint}`));
 
-                /* With this listener ws no longer aborts the handshake by itself, so no "close" would follow and
-                   the bot would never retry. Abort it ourselves to get the normal disconnect + reconnect. */
-                this.websocket.terminate();
+                /* Read the start of the response body so the log says WHY Facepunch refused (bad uuid, bad token,
+                   server not registered, ...). Wait for it only briefly so the reconnect is never delayed. */
+                let body = '';
+                let finished = false;
+                const finish = () => {
+                    if (finished) return;
+                    finished = true;
+                    const extra = body.trim() ? ` | body: ${body.trim().slice(0, 300)}` : '';
+                    const server = String(this.server).slice(0, 8);
+                    this.emit('error', new Error(
+                        `Facepunch companion socket rejected the connection (HTTP ${res.statusCode}, ` +
+                        `server ${server}...)${hint}${extra}`));
+
+                    /* With this listener ws no longer aborts the handshake by itself, so no "close" would follow and
+                       the bot would never retry. Abort it ourselves to get the normal disconnect + reconnect. */
+                    this.websocket.terminate();
+                };
+
+                res.on('data', (chunk) => { if (body.length < 300) body += chunk.toString('utf8'); });
+                res.on('end', finish);
+                res.on('error', finish);
+                setTimeout(finish, 2000);
             });
 
             this.websocket.on('message', (data) => {
