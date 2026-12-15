@@ -97,18 +97,35 @@ module.exports = {
         }
     },
 
+    /*  The Facepunch companion relay drops a part of the requests (about 1 in 4 was seen) while the connection
+        stays up. A poll is four requests, so failing the whole poll on one lost request made most polls fail. Only a
+        timeout is retried (a real error answer is not), the poll fails when every attempt of one request timed out. */
+    requestWithRetry: async function (call, timeout) {
+        const attempts = Math.max(1, Number(Config.general.pollRetries) || 3);
+        let response;
+        for (let i = 0; i < attempts; i++) {
+            response = await call(timeout);
+            const timedOut = response !== undefined && response !== null &&
+                response.toString() === 'Error: Timeout reached while waiting for response';
+            if (!timedOut) return response;
+        }
+        return response;
+    },
+
     runPoll: async function (rustplus, client) {
         if (rustplus.isRecyclingConnection) return;
 
         /* Poll information such as info, mapMarkers, teamInfo and time */
         const timeout = Number(Config.general.pollTimeoutMs) || 10000;
-        let info = await rustplus.getInfoAsync(timeout);
+        const request = (call) => module.exports.requestWithRetry(call, timeout);
+
+        let info = await request((t) => rustplus.getInfoAsync(t));
         if (!(await rustplus.isResponseValid(info))) return module.exports.pollFailed(rustplus, client);
-        let mapMarkers = await rustplus.getMapMarkersAsync(timeout);
+        let mapMarkers = await request((t) => rustplus.getMapMarkersAsync(t));
         if (!(await rustplus.isResponseValid(mapMarkers))) return module.exports.pollFailed(rustplus, client);
-        let teamInfo = await rustplus.getTeamInfoAsync(timeout);
+        let teamInfo = await request((t) => rustplus.getTeamInfoAsync(t));
         if (!(await rustplus.isResponseValid(teamInfo))) return module.exports.pollFailed(rustplus, client);
-        let time = await rustplus.getTimeAsync(timeout);
+        let time = await request((t) => rustplus.getTimeAsync(t));
         if (!(await rustplus.isResponseValid(time))) return module.exports.pollFailed(rustplus, client);
 
         rustplus.pollFailures = 0;

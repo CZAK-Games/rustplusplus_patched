@@ -26,7 +26,8 @@ module.exports = {
         reconnectIntervalMs: process.env.RPP_RECONNECT_INTERVAL || 15000,
         giveUpAfterMs: process.env.RPP_GIVE_UP_AFTER || 15 * 60 * 1000, /* How long a server may keep accepting the connection without answering (e.g. while restarting) before the bot stops trying */
         unhealthyRestartMs: process.env.RPP_UNHEALTHY_RESTART || 10 * 60 * 1000, /* Exit (run.sh restarts the bot) when an active connection had no successful poll for this long. 0 = off */
-        pollTimeoutMs: process.env.RPP_POLL_TIMEOUT || 20000, /* How long one poll request (info, map markers, team, time) may take before it counts as failed */
+        pollTimeoutMs: process.env.RPP_POLL_TIMEOUT || 8000, /* How long one attempt of a poll request (info, map markers, team, time) may take before it is retried */
+        pollRetries: process.env.RPP_POLL_RETRIES || 3, /* Attempts per poll request before the poll counts as failed (the companion relay drops some requests) */
         maxPollFailures: process.env.RPP_MAX_POLL_FAILURES || 6, /* Failed polls in a row before the bot drops the connection and reconnects */
         connectTimeoutMs: process.env.RPP_CONNECT_TIMEOUT || 60000, /* Give up on a connection attempt that never reports connected/error/close and retry */
     },
