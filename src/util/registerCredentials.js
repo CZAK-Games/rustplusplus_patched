@@ -63,7 +63,10 @@ async function registerDevice(authToken) {
             DeviceId: 'rustplus.js',
             PushKind: 3,
             PushToken: expoPushToken
-        }, { timeout: TIMEOUT_MS });
+        }, (() => {
+            const agent = require('./proxyAgent.js').getProxyAgent();
+            return agent ? { timeout: TIMEOUT_MS, httpsAgent: agent, proxy: false } : { timeout: TIMEOUT_MS };
+        })());
     }
     catch (e) {
         const hint = (e.response && (e.response.status === 401 || e.response.status === 403)) ?
