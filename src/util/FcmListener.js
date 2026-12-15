@@ -578,7 +578,9 @@ async function syncPairingHistory(client, guild, force = false, includeEmptyServ
 
     const [appState, history] = await Promise.allSettled([
         PairingHistory.fetchAppState(token), PairingHistory.fetchHistory(token)]);
-    if (appState.status === 'rejected' && history.status === 'rejected') throw appState.reason;
+    if (appState.status === 'rejected' && history.status === 'rejected') {
+        throw new Error(`app state: ${appState.reason.message}; history: ${history.reason.message}`);
+    }
 
     const result = {
         servers: 0, switches: 0, alarms: 0, storageMonitors: 0, existing: 0, serversWithoutDevices: 0, noServer: 0,

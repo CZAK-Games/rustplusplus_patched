@@ -38,7 +38,9 @@ function postJson(path, body) {
                 if (res.statusCode < 200 || res.statusCode >= 300) {
                     const hint = (res.statusCode === 401 || res.statusCode === 403) ?
                         ', the login token may have expired' : '';
-                    return reject(new Error(`${path} HTTP ${res.statusCode}${hint}`));
+                    const body = text.trim().slice(0, 300) || '(empty)';
+                    return reject(new Error(`${path} HTTP ${res.statusCode}${hint} | body: ${body}` +
+                        ` | content-type: ${res.headers['content-type'] ?? 'n/a'}`));
                 }
                 if (res.statusCode === 204 || text.trim() === '') return resolve({ status: res.statusCode, json: null });
                 try {
