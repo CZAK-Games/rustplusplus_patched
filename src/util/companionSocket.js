@@ -94,7 +94,10 @@ function applyCompanionConnect(instance) {
             this.websocket.on('error', (e) => this.emit('error', e));
             this.websocket.on('unexpected-response', (req, res) => {
                 const hint = (res.statusCode === 401 || res.statusCode === 403) ?
-                    ', the login token may have expired' : ', the server may be restarting';
+                    ', the login token may have expired' :
+                    res.statusCode === 410 ?
+                        ', the server is no longer registered with Facepunch (stale pairing), pair it again in game' :
+                        ', the server may be restarting';
 
                 /* Read the start of the response body so the log says WHY Facepunch refused (bad uuid, bad token,
                    server not registered, ...). Wait for it only briefly so the reconnect is never delayed. */
