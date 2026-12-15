@@ -93,6 +93,20 @@ function applyCompanionConnect(instance) {
                 agent: require('./proxyAgent.js').getProxyAgent()
             });
 
+            /*  Counts what goes over the socket and logs it once a minute, to tell "requests never answered" from
+                "answered too late" when polls time out. */
+            const stats = { sent: 0, responses: 0, broadcasts: 0 };
+            const origSend = this.websocket.send.bind(this.websocket);
+            this.websocket.send = (...args) => { stats.sent += 1; return origSend(...args); };
+            const statsTimer = setInterval(() => {
+                if (typeof this.log === 'function') {
+                    this.log('SOCKET', `last 60s: requests sent ${stats.sent}, responses ${stats.responses}, ` +
+                        `broadcasts ${stats.broadcasts}`);
+                }
+                stats.sent = 0; stats.responses = 0; stats.broadcasts = 0;
+            }, 60000);
+            this.websocket.on('close', () => clearInterval(statsTimer));
+
             this.websocket.on('open', () => this.emit('connected'));
             this.websocket.on('error', (e) => this.emit('error', e));
             this.websocket.on('unexpected-response', (req, res) => {
@@ -128,6 +142,8 @@ function applyCompanionConnect(instance) {
 
             this.websocket.on('message', (data) => {
                 const message = this.AppMessage.decode(data);
+                if (message.response) stats.responses += 1;
+                else stats.broadcasts += 1;
 
                 if (message.response && message.response.seq && this.seqCallbacks[message.response.seq]) {
                     const callback = this.seqCallbacks[message.response.seq];
