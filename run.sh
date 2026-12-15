@@ -13,7 +13,7 @@ fi
 # Optional: SOCKS5 proxy for the Facepunch companion traffic (Cloudflare WARP through wireproxy, see COMPANION_PROXY).
 # Starts wireproxy when it is installed in ~/warp and not running yet, e.g. after a reboot.
 if [ -x "$HOME/warp/wireproxy" ] && ! pgrep -x wireproxy >/dev/null 2>&1; then
-    (cd "$HOME/warp" && nohup ./wireproxy -c wireproxy.conf >/dev/null 2>&1 &)
+    (cd "$HOME/warp" && nohup ./wireproxy -c wireproxy.conf >>wireproxy.log 2>&1 &)
     sleep 2
 fi
 
