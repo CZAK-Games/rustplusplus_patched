@@ -18,6 +18,10 @@ module.exports = {
             .addBooleanOption(option => option
                 .setName('force')
                 .setDescription('Also post the devices already in the bot to Discord again (e.g. after clearing channels).')
+                .setRequired(false))
+            .addBooleanOption(option => option
+                .setName('new_servers')
+                .setDescription('Also add servers paired recently that have no devices yet.')
                 .setRequired(false));
     },
 
@@ -36,11 +40,12 @@ module.exports = {
         await interaction.deferReply({ ephemeral: true });
 
         const force = interaction.options.getBoolean('force') ?? false;
+        const newServers = interaction.options.getBoolean('new_servers') ?? false;
 
         let str, failed = true;
         try {
             const result = await require('../util/FcmListener.js').syncPairingHistory(
-                client, interaction.guild, force);
+                client, interaction.guild, force, newServers);
 
             if (result.error === 'noToken') {
                 str = 'Brak tokenu Facepunch. Najpierw wklej go przez /facepunchtoken.';

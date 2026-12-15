@@ -569,7 +569,7 @@ async function teamLogin(client, guild, title, message, body) {
     notification history (pairings of the last days). The app state wins when a device is in both.
     Servers and devices that are already in the bot are left alone. A server that is not in the bot is only added
     when it has devices to add, and a device whose server is not in the bot is skipped. */
-async function syncPairingHistory(client, guild, force = false) {
+async function syncPairingHistory(client, guild, force = false, includeEmptyServers = false) {
     const hoster = InstanceUtils.readCredentialsFile(guild.id).hoster;
     if (!hoster) return { error: 'noHoster' };
 
@@ -600,6 +600,9 @@ async function syncPairingHistory(client, guild, force = false) {
     for (const pairing of [...fromApp.servers, ...fromHistory.servers]) {
         if (!servers[pairing.data.id]) servers[pairing.data.id] = pairing;
     }
+    /* Servers in the recent notification history are fresh pairings. The app state also lists every old server of
+       the account, among them ones Facepunch already removed (HTTP 410), so those are not added without devices. */
+    const recentServerIds = new Set(fromHistory.servers.map(pairing => pairing.data.id));
     for (const pairing of [...fromApp.entities, ...fromHistory.entities]) {
         const key = `${pairing.data.id}/${pairing.data.entityId}`;
         if (!entities[key]) entities[key] = pairing;
@@ -630,7 +633,7 @@ async function syncPairingHistory(client, guild, force = false) {
         const serverId = CompanionSocket.getServerIdFromBody(pairing.data);
         if (client.getInstance(guild.id).serverList.hasOwnProperty(serverId)) continue;
 
-        if (!missing[pairing.data.id]) {
+        if (!missing[pairing.data.id] && !(includeEmptyServers && recentServerIds.has(pairing.data.id))) {
             result.serversWithoutDevices += 1;
             continue;
         }
