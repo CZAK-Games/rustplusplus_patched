@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RustClash Blueprint Tracker – December 2026
 // @namespace    czak.rustclash
-// @version      1.1
+// @version      1.2
 // @description  Level 1, 2, 3 i Engineering jako drzewka z liniami (układ pobierany z rust-tech-tree: Staging/Live). Kafelki zostają klikalne. Na kafelkach koszt badania w research table (scrap).
 // @match        https://wiki.rustclash.com/blueprint-tracker*
 // @grant        GM_xmlhttpRequest
@@ -17,7 +17,7 @@
   // ---------- USTAWIENIA ----------
   // 'staging' = nowy układ z grudniowego update'u (do 3.12 wieczorem)
   // 'live'    = układ z gry aktualnie na serwerach (po 3.12 przełącz na to)
-  const SOURCE = 'live';
+  const SOURCE = 'staging';
   // Znaczki z kosztem badania w research table (scrap): 10 / 20 / 40 / 100 / 300 (rzadkość przedmiotu).
   // Główne źródło: pole 'cost' z rust-tech-tree (aktualne). Dla przedmiotów spoza drzewek: tabela SCRAP_RAW (z bota).
   const SHOW_SCRAP = true;
@@ -126,7 +126,9 @@
 
   function drawTree(ul, cfg, title) {
     const S = Object.assign({ colw: 128, rowh: 156, tw: 108, th: 124, img: 0, font: 11 }, cfg.size || {});
+    const sq = s => norm(s).replace(/[^a-z0-9]/g, '');
     const nodes = new Map(Object.entries(cfg.nodes).map(([n, p]) => [norm(n), p]));
+    const nodesSq = new Map(Object.entries(cfg.nodes).map(([n, p]) => [sq(n), p]));
     const lis = itemsOf(ul);
     let maxCol = 0, maxRow = 0;
     nodes.forEach(([c, r]) => { maxCol = Math.max(maxCol, c); maxRow = Math.max(maxRow, r); });
@@ -140,6 +142,7 @@
     lis.forEach(li => {
       const n = itemName(li);
       if (nodes.has(n)) pos.set(n, nodes.get(n));
+      else if (nodesSq.has(sq(n))) pos.set(n, nodesSq.get(sq(n)));
       else {
         pos.set(n, [(extra % perRow) * step, maxRow + 1 + Math.floor(extra / perRow)]);
         extra++; missing.push(n);
@@ -166,9 +169,12 @@
     svg.setAttribute('class', 'tm-tree-lines');
     imp(svg, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', 'pointer-events': 'none', 'z-index': '0', overflow: 'visible' });
     const gap = (S.rowh - S.th) / 2;
+    const posSq = new Map([...pos].map(([n, v]) => [sq(n), v]));
+    const find = name => pos.get(norm(name)) || posSq.get(sq(name));
+    const skipped = [];
     cfg.edges.forEach(([p, c]) => {
-      const a = pos.get(norm(p)), b = pos.get(norm(c));
-      if (!a || !b) return;
+      const a = find(p), b = find(c);
+      if (!a || !b) { skipped.push(p + " -> " + c); return; }
       const x1 = a[0] * S.colw + S.tw / 2, y1 = a[1] * S.rowh + S.th;
       const x2 = b[0] * S.colw + S.tw / 2, y2 = b[1] * S.rowh;
       const ym = y2 - gap;
@@ -181,6 +187,7 @@
     });
     ul.insertBefore(svg, ul.firstChild);
     ul.dataset.tmTree = '1';
+    if (skipped.length) console.log('[blueprint-tree] ' + title + ': ' + skipped.length + ' linii bez kafelka na stronie (brak przedmiotu na wiki albo inna nazwa):', skipped.join('; '));
   }
 
   function sortByPath(ul) {
@@ -211,6 +218,7 @@
     });
   }
 
+  const hasLines = ul => [...ul.children].some(el => el.classList && el.classList.contains('tm-tree-lines'));
   let ready = false;
   let applied = 0;
   function apply() {
@@ -218,7 +226,8 @@
     document.querySelectorAll('.workbench').forEach(block => {
       const h = block.querySelector('h2');
       const ul = block.querySelector('ul.tracker-blueprints');
-      if (!h || !ul || ul.dataset.tmTree) return;
+      if (!h || !ul) return;
+      if (ul.dataset.tmTree && hasLines(ul)) return;
       const title = norm(h.textContent);
       const key = Object.keys(TREES).find(k => norm(k) === title);
       if (key) { drawTree(ul, TREES[key], key); applied++; }
