@@ -5,7 +5,7 @@
     "muteInGameBotMessages": false,
     "trademark": "rustplusplus",
     "inGameCommandsEnabled": true,
-    "eventNotificationsEnabled": true,
+    "eventNotificationsEnabled": false,
     "inGameCommandAccessMode": "blacklist",
     "fcmAlarmNotificationEnabled": false,
     "fcmAlarmNotificationEveryone": false,
