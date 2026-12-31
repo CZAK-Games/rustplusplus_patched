@@ -148,6 +148,8 @@ module.exports = {
                 setInterval(PollingHandler.pollingHandler, client.pollingIntervalMs, rustplus, client);
         }
         rustplus.isOperational = true;
+        require('../handlers/clanChatHandler.js').detect(rustplus, client)
+            .catch(e => rustplus.log('CLAN', `${e}`, 'error'));
 
         if (!basicMode) rustplus.updateLeaderRustPlusLiteInstance();
     },

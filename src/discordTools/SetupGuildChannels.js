@@ -98,3 +98,5 @@ function botCanUseTextChannel(guild, channel) {
         Discord.PermissionFlagsBits.ManageChannels
     ]) ?? false;
 }
+
+module.exports.addTextChannel = addTextChannel;

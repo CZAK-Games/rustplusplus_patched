@@ -58,6 +58,16 @@ async function messageBroadcast(rustplus, client, message) {
     else if (message.broadcast.hasOwnProperty('entityChanged')) {
         messageBroadcastEntityChanged(rustplus, client, message);
     }
+    else if (message.broadcast.hasOwnProperty('clanMessage')) {
+        await require('../handlers/clanChatHandler.js').onMessage(rustplus, client,
+            message.broadcast.clanMessage.message);
+    }
+    else if (message.broadcast.hasOwnProperty('clanChanged')) {
+        /* Joined a clan while connected. Only when there is no channel yet, clanChanged also fires on other edits. */
+        if (message.broadcast.clanChanged.clanInfo && !client.getInstance(rustplus.guildId).channelId.clanchat) {
+            await require('../handlers/clanChatHandler.js').detect(rustplus, client);
+        }
+    }
     else if (message.broadcast.hasOwnProperty('cameraRays')) {
         messageBroadcastCameraRays(rustplus, client, message);
     }

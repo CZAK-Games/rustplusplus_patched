@@ -56,5 +56,9 @@ module.exports = {
             }));
             await rustplus.sendInGameMessage(`${message.author.username}: ${message.cleanContent}`);
         }
+        else if (message.channelId === instance.channelId.clanchat) {
+            await require('../handlers/clanChatHandler.js').send(rustplus,
+                `${message.author.username}: ${message.cleanContent}`);
+        }
     },
 }
