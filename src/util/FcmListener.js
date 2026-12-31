@@ -65,6 +65,9 @@ module.exports = async (client, guild) => {
 
     const discordUserId = credentials[hoster].discord_user_id;
 
+    /* Added from the login token while push registration failed: nothing to listen to. */
+    if (!credentials[hoster].gcm) return;
+
     const androidId = credentials[hoster].gcm.android_id;
     const securityToken = credentials[hoster].gcm.security_token;
     client.fcmListeners[guild.id] = new PushReceiverClient(androidId, securityToken, [])

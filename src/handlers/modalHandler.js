@@ -79,6 +79,10 @@ module.exports = async (client, interaction) => {
             else if (result.status === 'added') {
                 str += `Konto dodane automatycznie (${result.hoster ? 'hoster' : 'dodatkowe konto'}), ` +
                     'nie trzeba juz /credentials add. ';
+                if (result.pushError) {
+                    str += 'Bez powiadomien push (parowanie z gry nie dojdzie samo), ' +
+                        `blad: ${result.pushError.slice(0, 500)}. Nie ponawiaj logowania. `;
+                }
             }
         }
         catch (e) {

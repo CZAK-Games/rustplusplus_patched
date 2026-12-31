@@ -93,16 +93,27 @@ async function registerDevice(authToken) {
     the device and adds the account like /credentials add does (the first account becomes the hoster, later ones
     start a lite listener). An account that already has credentials is left alone: registering again could replace
     the push registration the existing credentials rely on.
-    Resolves to { status: 'exists' | 'added', hoster: boolean }, throws when registering fails. */
+    Resolves to { status: 'exists' | 'added' | 'renewed', hoster: boolean, pushError?: string }. A new account is added
+    even when registering fails (pushError set), for an existing one that throws. */
 async function addCredentialsFromToken(client, guild, discordUserId, steamId, token, expires, force = false) {
     if (!force && steamId in InstanceUtils.readCredentialsFile(guild.id)) return { status: 'exists', hoster: false };
 
-    /* Throws before anything is written, so existing credentials stay untouched when registering fails. */
-    const device = await registerDevice(token);
+    /*  A failing registration must not keep a new account out: without it there is no pairing notification, but the
+        token alone is enough for the socket and /syncdevices. An existing account is left untouched (throws). */
+    let device = null;
+    let pushError = null;
+    try {
+        device = await registerDevice(token);
+    }
+    catch (e) {
+        if (steamId in InstanceUtils.readCredentialsFile(guild.id)) throw e;
+        pushError = e.message;
+    }
 
     /* Read again, the file may have changed while the network steps ran. */
     const credentials = InstanceUtils.readCredentialsFile(guild.id);
     if (steamId in credentials) {
+        if (!device) throw new Error(pushError);
         if (!force) return { status: 'exists', hoster: false };
 
         /* Facepunch can drop an old push registration, after which no pairing notification arrives any more.
@@ -125,13 +136,19 @@ async function addCredentialsFromToken(client, guild, discordUserId, steamId, to
     const isHoster = !credentials.hoster;
 
     credentials[steamId] = {
-        gcm: { android_id: device.androidId, security_token: device.securityToken },
+        ...(device && { gcm: { android_id: device.androidId, security_token: device.securityToken } }),
         issued_date: new Date().toISOString(),
         expire_date: expires.toISOString(),
         discord_user_id: discordUserId
     };
     if (isHoster) credentials.hoster = steamId;
     InstanceUtils.writeCredentialsFile(guild.id, credentials);
+
+    if (!device) {
+        client.log(client.intlGet(null, 'warningCap'),
+            `Added account without a push device: ${steamId}, hoster: ${isHoster}. ${pushError}`);
+        return { status: 'added', hoster: isHoster, pushError: pushError };
+    }
 
     const discordGuild = DiscordTools.getGuild(guild.id);
     if (isHoster) {
