@@ -5,7 +5,7 @@ const PING_INTERVAL_MS = 60 * 1000;
 /* In-game commands that need server info, map, markers, time, positions or polled team state */
 const UNAVAILABLE_COMMANDS = [
     'Afk', 'Alive', 'Cargo', 'Chinook', 'Connection', 'Connections', 'Death', 'Deaths', 'Events', 'Heli', 'Large',
-    'Marker', 'Markers', 'Market', 'Offline', 'Online', 'Player', 'Players', 'Pop', 'Prox', 'Small', 'Team', 'Time',
+    'Marker', 'Markers', 'Market', 'Offline', 'Online', 'Player', 'Players', 'Prox', 'Small', 'Team',
     'Wipe', 'TravelingVendor', 'DeepSea'
 ];
 

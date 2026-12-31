@@ -23,6 +23,7 @@ const Path = require('path');
 const RustPlusLib = require('@liamcottle/rustplus.js');
 const Translate = require('translate');
 
+const Config = require('../../config');
 const Client = require('../../index.ts');
 const CompanionSocket = require('../util/companionSocket.js');
 const Constants = require('../util/constants.js');
@@ -106,6 +107,8 @@ async function translateText(text, opts) {
     }
 }
 
+const Info = require('./Info.js');
+const ON_DEMAND_CACHE_MS = 10 * 1000;
 const TOKENS_LIMIT = 24;        /* Per player */
 const TOKENS_REPLENISH = 3;     /* Per second */
 
@@ -2582,18 +2585,44 @@ class RustPlus extends RustPlusLib {
         return null;
     }
 
-    getCommandPop(isInfoChannel = false) {
+    /*  !pop in basic mode: nothing is polled, so ask the server once, when somebody types the command. The answer is
+        reused for 10 s so that spamming the command does not become polling. */
+    async getCommandPopOnDemand() {
+        if (!Config.general.basicMode) return this.getCommandPop();
+
+        if (!this.onDemandInfo || Date.now() - this.onDemandInfo.at > ON_DEMAND_CACHE_MS) {
+            const response = await this.getInfoAsync();
+            if (!(await this.isResponseValid(response))) return null;
+            this.onDemandInfo = { at: Date.now(), info: new Info(response.info) };
+        }
+        return this.getCommandPop(false, this.onDemandInfo.info);
+    }
+
+    /*  Same for !time. Time until day/night is learned by polling, so only the clock is shown. */
+    async getCommandTimeOnDemand() {
+        if (!Config.general.basicMode) return this.getCommandTime();
+
+        if (!this.onDemandTime || Date.now() - this.onDemandTime.at > ON_DEMAND_CACHE_MS) {
+            const response = await this.getTimeAsync();
+            if (!(await this.isResponseValid(response))) return null;
+            this.onDemandTime = { at: Date.now(), time: response.time.time };
+        }
+        return Client.client.intlGet(this.guildId, 'inGameTime',
+            { time: Timer.convertDecimalToHoursMinutes(this.onDemandTime.time) });
+    }
+
+    getCommandPop(isInfoChannel = false, info = this.info) {
         if (isInfoChannel) {
-            return `${this.info.players}${this.info.isQueue() ? `(${this.info.queuedPlayers})` : ''}` +
-                `/${this.info.maxPlayers}`;
+            return `${info.players}${info.isQueue() ? `(${info.queuedPlayers})` : ''}` +
+                `/${info.maxPlayers}`;
         }
         else {
             const string = Client.client.intlGet(this.guildId, 'populationPlayers', {
-                current: this.info.players,
-                max: this.info.maxPlayers
+                current: info.players,
+                max: info.maxPlayers
             });
-            const queuedPlayers = this.info.isQueue() ?
-                ` ${Client.client.intlGet(this.guildId, 'populationQueue', { number: this.info.queuedPlayers })}` : '';
+            const queuedPlayers = info.isQueue() ?
+                ` ${Client.client.intlGet(this.guildId, 'populationQueue', { number: info.queuedPlayers })}` : '';
 
             return `${string}${queuedPlayers}`;
         }

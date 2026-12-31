@@ -128,7 +128,7 @@ module.exports = {
         }
         else if (commandLowerCase === `${prefix}${client.intlGet('en', 'commandSyntaxPop')}` ||
             commandLowerCase === `${prefix}${client.intlGet(guildId, 'commandSyntaxPop')}`) {
-            response = rustplus.getCommandPop();
+            response = await rustplus.getCommandPopOnDemand();
         }
         else if (commandLowerCase.startsWith(`${prefix}${client.intlGet('en', 'commandSyntaxProx')}`) ||
             commandLowerCase.startsWith(`${prefix}${client.intlGet(guildId, 'commandSyntaxProx')}`)) {
@@ -164,7 +164,7 @@ module.exports = {
         }
         else if (commandLowerCase === `${prefix}${client.intlGet('en', 'commandSyntaxTime')}` ||
             commandLowerCase === `${prefix}${client.intlGet(guildId, 'commandSyntaxTime')}`) {
-            response = rustplus.getCommandTime();
+            response = await rustplus.getCommandTimeOnDemand();
         }
         else if ((commandLowerCase.startsWith(`${prefix}${client.intlGet('en', 'commandSyntaxTimer')} `) ||
             commandLowerCase === `${prefix}${client.intlGet('en', 'commandSyntaxTimers')}`) ||
