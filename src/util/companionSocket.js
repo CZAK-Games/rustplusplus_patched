@@ -12,6 +12,8 @@ const Path = require('path');
 const WebSocket = require('ws');
 const Protobuf = require('protobufjs');
 
+const { logRejection } = require('./rejectionLog.js');
+
 const TOKEN_FILE = Path.join(__dirname, '..', '..', 'credentials', 'facepunch_tokens.json');
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -123,6 +125,7 @@ function applyCompanionConnect(instance) {
                 const finish = () => {
                     if (finished) return;
                     finished = true;
+                    logRejection('socket', res.statusCode, res.headers, body);
                     const extra = body.trim() ? ` | body: ${body.trim().slice(0, 300)}` : '';
                     const server = String(this.server).slice(0, 8);
                     this.emit('error', new Error(
@@ -134,7 +137,7 @@ function applyCompanionConnect(instance) {
                     this.websocket.terminate();
                 };
 
-                res.on('data', (chunk) => { if (body.length < 300) body += chunk.toString('utf8'); });
+                res.on('data', (chunk) => { if (body.length < 20000) body += chunk.toString('utf8'); });
                 res.on('end', finish);
                 res.on('error', finish);
                 setTimeout(finish, 2000);

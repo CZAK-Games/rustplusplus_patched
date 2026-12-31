@@ -13,6 +13,8 @@
 
 const Https = require('https');
 
+const { logRejection } = require('./rejectionLog.js');
+
 const API_HOST = process.env.COMPANION_API_HOST || 'companion-rust.facepunch.com';
 const ENTITY_NAMES = { 1: 'Smart Switch', 2: 'Smart Alarm', 3: 'Storage Monitor' };
 
@@ -42,6 +44,7 @@ function postJson(path, body) {
             res.on('end', () => {
                 const text = Buffer.concat(chunks).toString('utf8');
                 if (res.statusCode < 200 || res.statusCode >= 300) {
+                    logRejection(path, res.statusCode, res.headers, text);
                     const hint = (res.statusCode === 401 || res.statusCode === 403) ?
                         ', the login token may have expired' : '';
                     const body = text.trim().slice(0, 300) || '(empty)';

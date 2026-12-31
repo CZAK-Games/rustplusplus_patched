@@ -16,6 +16,7 @@ const AndroidFCM = require('@liamcottle/push-receiver/src/android/fcm');
 
 const DiscordTools = require('../discordTools/discordTools.js');
 const InstanceUtils = require('./instanceUtils.js');
+const { logRejection } = require('./rejectionLog.js');
 
 /* Firebase app of the official Rust+ companion app. */
 const FIREBASE = {
@@ -75,6 +76,7 @@ async function registerDevice(authToken) {
         /* Show what Facepunch actually answered, a bare status code says nothing about why it refused. */
         let detail = '';
         if (e.response) {
+            logRejection('/api/push/register', e.response.status, e.response.headers, e.response.data);
             let data = e.response.data;
             if (data !== undefined && data !== null && typeof data !== 'string') data = JSON.stringify(data);
             detail = ` | body: ${String(data ?? '').trim().slice(0, 300) || '(empty)'}` +
