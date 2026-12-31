@@ -411,7 +411,8 @@ class DiscordBot extends Discord.Client {
      */
     startHealthWatchdog() {
         const limitMs = Number(Config.general.unhealthyRestartMs);
-        if (!limitMs || limitMs <= 0) return null;
+        /* Basic mode has no polls to watch, and every restart costs requests */
+        if (Config.general.basicMode || !limitMs || limitMs <= 0) return null;
 
         return setInterval(() => {
             for (const guildId of Object.keys(this.activeRustplusInstances)) {

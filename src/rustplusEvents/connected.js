@@ -23,6 +23,8 @@ const Info = require('../structures/Info');
 const Map = require('../structures/Map');
 const PollingHandler = require('../handlers/pollingHandler.js');
 const Config = require('../../config');
+const BasicMode = require('../util/basicMode.js');
+const Team = require('../structures/Team');
 
 module.exports = {
     name: 'connected',
@@ -42,9 +44,13 @@ module.exports = {
         /* Start the token replenish task */
         rustplus.tokensReplenishTaskId = setInterval(rustplus.replenishTokens.bind(rustplus), 1000);
 
-        /* Request the map. Act as a check to see if connection is truly operational. */
-        const map = await rustplus.getMapAsync(3 * 60 * 1000); /* 3 min timeout */
-        if (!(await rustplus.isResponseValid(map))) {
+        /*  Request the map. Act as a check to see if connection is truly operational.
+            Basic mode asks only for the team, which also subscribes to the team chat. */
+        const basicMode = Config.general.basicMode;
+        const check = basicMode ?
+            await rustplus.getTeamInfoAsync(30 * 1000) :
+            await rustplus.getMapAsync(3 * 60 * 1000); /* 3 min timeout */
+        if (!(await rustplus.isResponseValid(check))) {
             /*  The socket opened but the server does not answer yet, which is normal while it is (re)starting.
                 Keep retrying through the normal reconnect path and only give up when it has been like this
                 continuously for longer than giveUpAfterMs. */
@@ -79,29 +85,34 @@ module.exports = {
         if (client.rustplusStartFailures) delete client.rustplusStartFailures[guildId];
         rustplus.log(client.intlGet(null, 'connectedCap'), client.intlGet(null, 'rustplusOperational'));
 
-        const info = await rustplus.getInfoAsync();
-        if (await rustplus.isResponseValid(info)) rustplus.info = new Info(info.info)
-
-        if (client.rustplusMaps.hasOwnProperty(guildId)) {
-            if (client.isJpgImageChanged(guildId, map.map)) {
-                rustplus.map = new Map(map.map, rustplus);
-
-                await rustplus.map.writeMap(false, true);
-                await DiscordMessages.sendServerWipeDetectedMessage(guildId, serverId);
-                await DiscordMessages.sendInformationMapMessage(guildId);
-            }
-            else {
-                rustplus.map = new Map(map.map, rustplus);
-
-                await rustplus.map.writeMap(false, true);
-                await DiscordMessages.sendInformationMapMessage(guildId);
-            }
+        if (basicMode) {
+            rustplus.team = new Team(check.teamInfo, rustplus);
         }
         else {
-            rustplus.map = new Map(map.map, rustplus);
+            const info = await rustplus.getInfoAsync();
+            if (await rustplus.isResponseValid(info)) rustplus.info = new Info(info.info)
 
-            await rustplus.map.writeMap(false, true);
-            await DiscordMessages.sendInformationMapMessage(guildId);
+            if (client.rustplusMaps.hasOwnProperty(guildId)) {
+                if (client.isJpgImageChanged(guildId, check.map)) {
+                    rustplus.map = new Map(check.map, rustplus);
+
+                    await rustplus.map.writeMap(false, true);
+                    await DiscordMessages.sendServerWipeDetectedMessage(guildId, serverId);
+                    await DiscordMessages.sendInformationMapMessage(guildId);
+                }
+                else {
+                    rustplus.map = new Map(check.map, rustplus);
+
+                    await rustplus.map.writeMap(false, true);
+                    await DiscordMessages.sendInformationMapMessage(guildId);
+                }
+            }
+            else {
+                rustplus.map = new Map(check.map, rustplus);
+
+                await rustplus.map.writeMap(false, true);
+                await DiscordMessages.sendInformationMapMessage(guildId);
+            }
         }
 
         if (client.rustplusReconnecting[guildId]) {
@@ -125,12 +136,19 @@ module.exports = {
         rustplus.isNewConnection = false;
         rustplus.loadMarkers();
 
-        await PollingHandler.pollingHandler(rustplus, client);
-        rustplus.restorePersistentRuntimeState();
-        rustplus.persistMapMarkersRuntimeState();
-        rustplus.pollingTaskId = setInterval(PollingHandler.pollingHandler, client.pollingIntervalMs, rustplus, client);
+        if (basicMode) {
+            rustplus.restorePersistentRuntimeState();
+            rustplus.pollingTaskId = BasicMode.startKeepAlive(rustplus, client);
+        }
+        else {
+            await PollingHandler.pollingHandler(rustplus, client);
+            rustplus.restorePersistentRuntimeState();
+            rustplus.persistMapMarkersRuntimeState();
+            rustplus.pollingTaskId =
+                setInterval(PollingHandler.pollingHandler, client.pollingIntervalMs, rustplus, client);
+        }
         rustplus.isOperational = true;
 
-        rustplus.updateLeaderRustPlusLiteInstance();
+        if (!basicMode) rustplus.updateLeaderRustPlusLiteInstance();
     },
 };

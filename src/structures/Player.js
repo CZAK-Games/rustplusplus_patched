@@ -138,7 +138,8 @@ class Player {
     }
 
     updatePos() {
-        if (this.isAlive || this.isOnline) {
+        /* Without server info (basic mode) there is no grid position */
+        if (this.rustplus.info && (this.isAlive || this.isOnline)) {
             this.pos = Map.getPos(this.x, this.y, this.rustplus.info.mapSize, this.rustplus);
         }
         else {

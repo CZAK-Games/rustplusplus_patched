@@ -98,7 +98,7 @@ module.exports = {
 				await DiscordTools.clearTextChannel(guild.id, instance.channelId.storageMonitors, 100);
 
 				const rustplus = client.rustplusInstances[guild.id];
-				if (rustplus && rustplus.isOperational) {
+				if (rustplus && rustplus.isOperational && rustplus.map) {
 					await rustplus.map.writeMap(false, true);
 					await DiscordMessages.sendUpdateMapInformationMessage(rustplus);
 				}
@@ -127,7 +127,7 @@ module.exports = {
 				await DiscordTools.clearTextChannel(guild.id, instance.channelId.information, 100);
 
 				const rustplus = client.rustplusInstances[guild.id];
-				if (rustplus && rustplus.isOperational) {
+				if (rustplus && rustplus.isOperational && rustplus.map) {
 					await rustplus.map.writeMap(false, true);
 					await DiscordMessages.sendUpdateMapInformationMessage(rustplus);
 				}

@@ -19,6 +19,7 @@
 
 */
 
+const Config = require('../../config');
 const CommandHandler = require('../handlers/inGameCommandHandler.js');
 const Constants = require('../util/constants.js');
 const DiscordMessages = require('../discordTools/discordMessages.js');
@@ -63,10 +64,10 @@ async function messageBroadcast(rustplus, client, message) {
 }
 
 async function messageBroadcastTeamChanged(rustplus, client, message) {
-    TeamHandler.handler(rustplus, client, message.broadcast.teamChanged.teamInfo);
+    if (!Config.general.basicMode) TeamHandler.handler(rustplus, client, message.broadcast.teamChanged.teamInfo);
     const changed = rustplus.team.isLeaderSteamIdChanged(message.broadcast.teamChanged.teamInfo);
     rustplus.team.updateTeam(message.broadcast.teamChanged.teamInfo);
-    if (changed) rustplus.updateLeaderRustPlusLiteInstance();
+    if (changed && !Config.general.basicMode) rustplus.updateLeaderRustPlusLiteInstance();
 }
 
 async function messageBroadcastTeamMessage(rustplus, client, message) {
@@ -221,8 +222,12 @@ async function messageBroadcastEntityChangedStorageMonitor(rustplus, client, mes
             hasProtection: message.broadcast.entityChanged.payload.hasProtection
         }
 
-        const info = await rustplus.getEntityInfoAsync(entityId);
-        server.storageMonitors[entityId].reachable = await rustplus.isResponseValid(info) ? true : false;
+        /* The broadcast already carries the content, basic mode does not ask again on every item change */
+        const info = Config.general.basicMode ?
+            { entityInfo: { payload: message.broadcast.entityChanged.payload } } :
+            await rustplus.getEntityInfoAsync(entityId);
+        server.storageMonitors[entityId].reachable =
+            Config.general.basicMode || await rustplus.isResponseValid(info) ? true : false;
 
         if (server.storageMonitors[entityId].reachable) {
             if (info.entityInfo.payload.capacity === Constants.STORAGE_MONITOR_VENDING_MACHINE_CAPACITY) {

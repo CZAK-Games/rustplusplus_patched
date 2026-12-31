@@ -22,6 +22,9 @@ const SmartAlarmHandler = require('./smartAlarmHandler.js');
 const SmartSwitchGroupHandler = require('./smartSwitchGroupHandler.js');
 const SmartSwitchHandler = require('./smartSwitchHandler.js');
 
+const Config = require('../../config');
+const BasicMode = require('../util/basicMode.js');
+
 module.exports = {
     inGameCommandHandler: async function (rustplus, client, message) {
         const guildId = rustplus.guildId;
@@ -41,6 +44,10 @@ module.exports = {
             return false;
         }
         else if (!rustplus.generalSettings.inGameCommandsEnabled) {
+            return false;
+        }
+        else if (Config.general.basicMode &&
+            BasicMode.isUnavailableCommand(client, guildId, prefix, commandLowerCase)) {
             return false;
         }
         else if (commandLowerCase === `${prefix}${client.intlGet('en', 'commandSyntaxAfk')}` ||

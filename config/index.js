@@ -21,9 +21,14 @@
 module.exports = {
     general: {
         language: process.env.RPP_LANGUAGE || 'en',
+        /*  Basic mode (default): only switches, alarms, storage monitors and team chat. No polling, no server info,
+            map, map markers or time requests, so Facepunch does not rate limit the account. RPP_BASIC_MODE=false
+            brings back the full bot. */
+        basicMode: process.env.RPP_BASIC_MODE !== 'false',
         pollingIntervalMs: process.env.RPP_POLLING_INTERVAL || 10000,
         showCallStackError: process.env.RPP_LOG_CALL_STACK || false,
-        reconnectIntervalMs: process.env.RPP_RECONNECT_INTERVAL || 15000,
+        reconnectIntervalMs: process.env.RPP_RECONNECT_INTERVAL ||
+            (process.env.RPP_BASIC_MODE !== 'false' ? 60000 : 15000),
         giveUpAfterMs: process.env.RPP_GIVE_UP_AFTER || 15 * 60 * 1000, /* How long a server may keep accepting the connection without answering (e.g. while restarting) before the bot stops trying */
         unhealthyRestartMs: process.env.RPP_UNHEALTHY_RESTART || 10 * 60 * 1000, /* Exit (run.sh restarts the bot) when an active connection had no successful poll for this long. 0 = off */
         pollTimeoutMs: process.env.RPP_POLL_TIMEOUT || 8000, /* How long one attempt of a poll request (info, map markers, team, time) may take before it is retried */
@@ -43,7 +48,8 @@ module.exports = {
     battlemetrics: {
         token: process.env.RPP_BATTLEMETRICS_TOKEN || '',
         get enabled() {
-            return typeof this.token === 'string' && this.token.trim().length > 0;
+            return process.env.RPP_BASIC_MODE === 'false' &&
+                typeof this.token === 'string' && this.token.trim().length > 0;
         },
     }
 };

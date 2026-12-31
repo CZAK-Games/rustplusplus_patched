@@ -324,8 +324,8 @@ async function pairingEntitySwitch(client, guild, title, message, body) {
             instance.serverList[serverId].switches[body.entityId].reachable = false;
         }
 
-        const teamInfo = await rustplus.getTeamInfoAsync();
-        if (await rustplus.isResponseValid(teamInfo)) {
+        const teamInfo = rustplus.info ? await rustplus.getTeamInfoAsync() : null;
+        if (teamInfo && await rustplus.isResponseValid(teamInfo)) {
             const player = teamInfo.teamInfo.members.find(e => e.steamId.toString() === rustplus.playerId);
             if (player) {
                 const location = Map.getPos(player.x, player.y, rustplus.info.correctedMapSize, rustplus);
@@ -374,8 +374,8 @@ async function pairingEntitySmartAlarm(client, guild, title, message, body) {
             instance.serverList[serverId].alarms[body.entityId].reachable = false;
         }
 
-        const teamInfo = await rustplus.getTeamInfoAsync();
-        if (await rustplus.isResponseValid(teamInfo)) {
+        const teamInfo = rustplus.info ? await rustplus.getTeamInfoAsync() : null;
+        if (teamInfo && await rustplus.isResponseValid(teamInfo)) {
             const player = teamInfo.teamInfo.members.find(e => e.steamId.toString() === rustplus.playerId);
             if (player) {
                 const location = Map.getPos(player.x, player.y, rustplus.info.correctedMapSize, rustplus);
@@ -423,8 +423,8 @@ async function pairingEntityStorageMonitor(client, guild, title, message, body) 
             instance.serverList[serverId].storageMonitors[body.entityId].reachable = false;
         }
 
-        const teamInfo = await rustplus.getTeamInfoAsync();
-        if (await rustplus.isResponseValid(teamInfo)) {
+        const teamInfo = rustplus.info ? await rustplus.getTeamInfoAsync() : null;
+        if (teamInfo && await rustplus.isResponseValid(teamInfo)) {
             const player = teamInfo.teamInfo.members.find(e => e.steamId.toString() === rustplus.playerId);
             if (player) {
                 const location = Map.getPos(player.x, player.y, rustplus.info.correctedMapSize, rustplus);

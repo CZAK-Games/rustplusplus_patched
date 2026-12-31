@@ -25,6 +25,8 @@ const Path = require('path');
 const Constants = require('../util/constants.js');
 const DiscordEmbeds = require('../discordTools/discordEmbeds.js');
 
+const Config = require('../../config');
+
 module.exports = {
 	name: 'map',
 
@@ -56,7 +58,7 @@ module.exports = {
 		if (!await client.validatePermissions(interaction)) return;
 		await interaction.deferReply({ ephemeral: true });
 
-		if (!rustplus || (rustplus && !rustplus.isOperational)) {
+		if (!rustplus || (rustplus && (!rustplus.isOperational || Config.general.basicMode))) {
 			const str = client.intlGet(interaction.guildId, 'notConnectedToRustServer');
 			await client.interactionEditReply(interaction, DiscordEmbeds.getActionInfoEmbed(1, str));
 			client.log(client.intlGet(null, 'warningCap'), str);

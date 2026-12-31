@@ -20,6 +20,8 @@
 
 const Constants = require("../util/constants");
 
+const Config = require('../../config');
+
 module.exports = {
     inGameChatHandler: async function (rustplus, client, message = null) {
         const guildId = rustplus.guildId;
@@ -51,7 +53,8 @@ module.exports = {
 
         /* if there is a new message, add message to queue. */
         if (message !== null) {
-            if (rustplus.team === null || rustplus.team.allOffline ||
+            /* Basic mode does not poll the team, so allOffline can be stale */
+            if (rustplus.team === null || (rustplus.team.allOffline && !Config.general.basicMode) ||
                 rustplus.generalSettings.muteInGameBotMessages) {
                 return;
             }
