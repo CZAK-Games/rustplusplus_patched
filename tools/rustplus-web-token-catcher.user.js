@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Rust+ web token catcher
 // @namespace    https://github.com/CZAK-Games/rustplusplus_patched
-// @version      1.0
+// @version      1.1
 // @description  Shows the Rust+ login token of the web app (app.playrust.com) so it can be pasted into /facepunchtoken. Nothing is sent anywhere.
 // @match        https://app.playrust.com/*
 // @run-at       document-start
@@ -45,12 +45,21 @@
             box.readOnly = true;
             box.style.cssText = 'position:fixed;z-index:2147483647;left:5%;top:5%;width:90%;height:25%;' +
                 'font:14px monospace;background:#fff;color:#000;border:4px solid #c00;padding:8px;';
-            box.title = 'Dwuklik zamyka';
-            box.ondblclick = () => box.remove();
+            box.style.display = 'none';
+            const button = document.createElement('button');
+            button.style.cssText = 'position:fixed;z-index:2147483647;right:8px;bottom:8px;padding:6px 10px;' +
+                'font:13px sans-serif;background:#c00;color:#fff;border:0;border-radius:4px;cursor:pointer;';
+            button.textContent = 'Pokaz token';
+            button.onclick = () => {
+                const hidden = box.style.display === 'none';
+                box.style.display = hidden ? 'block' : 'none';
+                button.textContent = hidden ? 'Ukryj token' : 'Pokaz token';
+                if (hidden) box.select();
+            };
+            document.body.appendChild(button);
             document.body.appendChild(box);
         }
         box.value = JSON.stringify({ SteamId: steamId, Token: token });
-        box.select();
     }
 
     /* 1) The socket carries the token as a base64url subprotocol. */
