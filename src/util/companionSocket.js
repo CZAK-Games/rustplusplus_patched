@@ -99,7 +99,28 @@ function applyCompanionConnect(instance) {
                 "answered too late" when polls time out. */
             const stats = { sent: 0, responses: 0, broadcasts: 0 };
             const origSend = this.websocket.send.bind(this.websocket);
-            this.websocket.send = (...args) => { stats.sent += 1; return origSend(...args); };
+            /*  Debug: what goes out and what comes back (first 30 of each per connection). Only the names of the fields
+                are written, never their values, so no player token ends up in the log. */
+            const debug = (text) => {
+                if (typeof this.log === 'function') this.log('SOCKET', text);
+            };
+            const fields = (object) => Object.keys(object ?? {})
+                .filter(key => key !== 'playerId' && key !== 'playerToken').join(',');
+            let sentLogged = 0, receivedLogged = 0;
+            const openedAt = Date.now();
+            const age = () => `+${((Date.now() - openedAt) / 1000).toFixed(1)}s`;
+
+            this.websocket.send = (...args) => {
+                stats.sent += 1;
+                if (sentLogged++ < 30) {
+                    try {
+                        const request = this.AppRequest.decode(args[0]);
+                        debug(`${age()} sent seq ${request.seq}: ${fields(request)} (${args[0].length} bytes)`);
+                    }
+                    catch (e) { debug(`${age()} sent, cannot decode: ${e.message}`); }
+                }
+                return origSend(...args);
+            };
             const statsTimer = setInterval(() => {
                 if (typeof this.log === 'function') {
                     this.log('SOCKET', `last 60s: requests sent ${stats.sent}, responses ${stats.responses}, ` +
@@ -145,6 +166,12 @@ function applyCompanionConnect(instance) {
 
             this.websocket.on('message', (data) => {
                 const message = this.AppMessage.decode(data);
+                if (receivedLogged++ < 30) {
+                    debug(`${age()} received (${data.length} bytes): ` + (message.response ?
+                        `response seq ${message.response.seq}: ${fields(message.response)}` +
+                        (message.response.error ? ` error=${message.response.error.error}` : '') :
+                        `broadcast: ${fields(message.broadcast)}`));
+                }
                 if (message.response) stats.responses += 1;
                 else stats.broadcasts += 1;
 
@@ -158,7 +185,10 @@ function applyCompanionConnect(instance) {
                 this.emit('message', this.AppMessage.decode(data));
             });
 
-            this.websocket.on('close', () => this.emit('disconnected'));
+            this.websocket.on('close', (code, reason) => {
+                debug(`${age()} closed, code ${code}, reason "${String(reason).slice(0, 200)}"`);
+                this.emit('disconnected');
+            });
         });
     };
 }
