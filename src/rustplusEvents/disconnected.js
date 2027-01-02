@@ -65,6 +65,12 @@ module.exports = {
 
         /* Was the disconnection unexpected? */
         if (client.activeRustplusInstances[guildId]) {
+            /* Refused by Facepunch: retrying would only repeat the request every minute, so stop for good */
+            if (rustplus.rejectedStatus) {
+                await client.stopRustplusAfterRejection(rustplus);
+                return;
+            }
+
             if (!client.rustplusReconnecting[guildId]) {
                 await DiscordMessages.sendServerChangeStateMessage(guildId, serverId, 1);
                 await DiscordMessages.sendServerMessage(guildId, serverId, 2);

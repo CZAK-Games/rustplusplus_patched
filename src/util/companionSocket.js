@@ -133,7 +133,12 @@ function applyCompanionConnect(instance) {
             this.websocket.on('open', () => this.emit('connected'));
             this.websocket.on('error', (e) => this.emit('error', e));
             this.websocket.on('unexpected-response', (req, res) => {
-                const hint = (res.statusCode === 401 || res.statusCode === 403) ?
+                /* 403 / 423 are a refusal of the account, not a hiccup: the disconnect handlers must not retry. */
+                if (res.statusCode === 403 || res.statusCode === 423) this.rejectedStatus = res.statusCode;
+
+                const hint = (res.statusCode === 403 || res.statusCode === 423) ?
+                    ', the account may be blocked or the login token expired, not retrying' :
+                    res.statusCode === 401 ?
                     ', the login token may have expired' :
                     res.statusCode === 410 ?
                         ', the server is no longer registered with Facepunch (stale pairing), pair it again in game' :

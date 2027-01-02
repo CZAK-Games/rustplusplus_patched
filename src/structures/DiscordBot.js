@@ -382,6 +382,42 @@ class DiscordBot extends Discord.Client {
         }, timeoutMs);
     }
 
+    /**
+     *  Facepunch refused the connection (HTTP 403 / 423). Same end state as pressing Disconnect, so neither the
+     *  reconnect loop nor a restart of the bot tries again until someone presses Connect.
+     */
+    async stopRustplusAfterRejection(rustplus) {
+        const guildId = rustplus.guildId;
+        const serverId = rustplus.serverId;
+
+        const instance = this.getInstance(guildId);
+        instance.activeServer = null;
+        this.setInstance(guildId, instance);
+
+        this.resetRustplusVariables(guildId);
+        rustplus.isDeleted = true;
+        delete this.rustplusInstances[guildId];
+
+        this.log(this.intlGet(null, 'errorCap'),
+            `Facepunch refused the connection (HTTP ${rustplus.rejectedStatus}), not reconnecting.`, 'error');
+
+        try {
+            const DiscordMessages = require('../discordTools/discordMessages.js');
+            const DiscordEmbeds = require('../discordTools/discordEmbeds.js');
+            await DiscordMessages.sendServerMessage(guildId, serverId, null);
+            await DiscordMessages.sendMessage(guildId, {
+                embeds: [DiscordEmbeds.getActionInfoEmbed(1,
+                    `Facepunch odrzucil polaczenie (HTTP ${rustplus.rejectedStatus}). Bot przestal sie laczyc. ` +
+                    'Mozliwe przyczyny: blokada konta lub adresu IP albo niewazny token. Nie klikaj Connect ' +
+                    'w petli. Odczekaj, w razie potrzeby wklej nowy token przez /facepunchtoken i dopiero ' +
+                    'wtedy kliknij Connect na kanale servers.')]
+            }, null, instance.channelId.activity);
+        }
+        catch (e) {
+            this.log(this.intlGet(null, 'errorCap'), `Could not send rejection message: ${e}`, 'error');
+        }
+    }
+
     createRustplusInstancesFromConfig() {
         const files = Fs.readdirSync(Path.join(__dirname, '..', '..', 'instances'));
 

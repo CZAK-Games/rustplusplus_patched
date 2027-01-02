@@ -61,36 +61,26 @@ module.exports = async (client, interaction) => {
             return;
         }
 
-        /* Registering the push device takes several network calls, longer than the 3 s Discord allows. */
+        /* Writing the files and answering may take longer than the 3 s Discord allows. */
         await interaction.deferReply({ ephemeral: true });
 
         let str = `Zapisano token Facepunch dla ${saved.steamId}, wazny do ` +
             `${saved.expires.toISOString().slice(0, 16)} UTC. `;
         let failed = false;
         try {
-            const result = await require('../util/registerCredentials.js').addCredentialsFromToken(
-                client, interaction.guild, interaction.user.id, saved.steamId,
-                CompanionSocket.getToken(saved.steamId), saved.expires, true);
+            const result = require('../util/registerCredentials.js').addCredentialsFromToken(
+                client, interaction.guild, interaction.user.id, saved.steamId, saved.expires);
 
-            if (result.status === 'renewed') {
-                str += 'Urzadzenie push zarejestrowane od nowa, listener FCM zrestartowany. ' +
-                    'Sparuj teraz serwer w grze (Esc > Rust+ > Pair). ';
-            }
-            else if (result.status === 'added') {
-                str += `Konto dodane automatycznie (${result.hoster ? 'hoster' : 'dodatkowe konto'}), ` +
-                    'nie trzeba juz /credentials add. ';
-                if (result.pushError) {
-                    str += 'Bez powiadomien push (parowanie z gry nie dojdzie samo), ' +
-                        `blad: ${result.pushError.slice(0, 500)}. Nie ponawiaj logowania. `;
-                }
+            if (result.status === 'added') {
+                str += `Konto dodane (${result.hoster ? 'hoster' : 'dodatkowe konto'}). `;
             }
         }
         catch (e) {
             failed = true;
             client.log('ERROR', `FacepunchToken auto credentials: ${e}`, 'error');
-            str += `Nie udalo sie automatycznie zarejestrowac urzadzenia push: ${e.message}. ` +
-                'Mozesz dodac dane recznie przez /credentials add. ';
+            str += `Nie udalo sie zapisac konta: ${e.message}. `;
         }
+        str += 'Bot nie rejestruje powiadomien push, wiec parowanie z gry nie dojdzie samo. ';
         str += 'Urzadzenia z historii Rust+ pobierzesz komenda /syncdevices.';
 
         await client.interactionEditReply(interaction, DiscordEmbeds.getActionInfoEmbed(failed ? 1 : 0, str));

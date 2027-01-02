@@ -133,8 +133,8 @@ async function rustPlusLiteDisconnectedEvent(rustplusLite) {
     rustplusLite.log(Client.client.intlGet(null, 'disconnectedCap'),
         Client.client.intlGet(null, 'disconnectedFromServer'));
 
-    /* Was the disconnection unexpected? */
-    if (rustplusLite.isActive && Client.client.activeRustplusInstances[rustplusLite.guildId]) {
+    /* Was the disconnection unexpected? Never retry an account Facepunch refused (HTTP 403 / 423). */
+    if (!rustplusLite.rejectedStatus && rustplusLite.isActive && Client.client.activeRustplusInstances[rustplusLite.guildId]) {
         rustplusLite.log(Client.client.intlGet(null, 'reconnectingCap'),
             Client.client.intlGet(null, 'reconnectingToServer'));
 
